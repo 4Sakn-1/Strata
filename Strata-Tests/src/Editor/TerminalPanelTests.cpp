@@ -311,10 +311,30 @@ TEST_CASE("Text selected in the terminal is copied, and what is pasted goes to i
 	fixture.Drag(GetCellEdge(fixture, { *line - 1, 5 }), GetCellEdge(fixture, { *line, 8 }));
 	CHECK(terminal.GetSelectedText() == "299\nline 300");
 
-	// What is pasted is typed: lines end as Enter ends them.
+	// What is pasted is typed: lines end as Enter ends them. Ctrl+Shift+V pastes everywhere.
+	const auto countAnswers = [&terminal]()
+	{
+		const std::string text = GetText(terminal);
+		size_t count = 0;
+		for (size_t at = text.find("reported "); at != std::string::npos; at = text.find("reported ", at + 1))
+			count++;
+		return count;
+	};
 	ImGui::SetClipboardText("size\n");
+	fixture.PressKey(Key::V, KeyModifiers::Command | KeyModifiers::Shift);
+	CHECK(RunUntil(fixture, [&] { return countAnswers() == 1; }));
+
+	// Ctrl+V pastes as well where the terminals of the system have it so, on Windows and macOS.
+	// Elsewhere it goes to the program, for which it quotes the next character typed.
 	fixture.PressKey(Key::V, KeyModifiers::Command);
-	CHECK(RunUntilShown(fixture, "reported "));
+#if defined(ST_PLATFORM_WINDOWS) || defined(ST_PLATFORM_MACOS)
+	CHECK(RunUntil(fixture, [&] { return countAnswers() == 2; }));
+#else
+	fixture.PressKey(Key::Escape);
+	fixture.PressKey(Key::Enter);
+	CHECK(RunUntilShown(fixture, "^["));
+	CHECK(countAnswers() == 1);
+#endif
 	fixture.Capture("Editor-Terminal-Selection");
 }
 

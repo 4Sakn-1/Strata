@@ -26,8 +26,9 @@ namespace Strata {
 
 		// Modules that the Python of Linux and macOS has compiled into itself, which the build
 		// leaves out where they are files (StrataPythonRuntime.cmake): the internals of CPython
-		// that its tests use, and terminals. Games have the same standard library everywhere.
-		constexpr std::array<std::string_view, 4> c_LeftOutBuiltinModules = { "_testinternalcapi", "_xxtestfuzz", "_curses", "_curses_panel" };
+		// that its tests use, terminals and line editing. Games have the same standard library
+		// everywhere.
+		constexpr std::array<std::string_view, 5> c_LeftOutBuiltinModules = { "_testinternalcapi", "_xxtestfuzz", "_curses", "_curses_panel", "readline" };
 
 		// The table of the built-in modules of Python while it runs, without those.
 		std::vector<_inittab> s_BuiltinModules;

@@ -45,6 +45,11 @@ configurations: `Debug` checks the most and is slow, `Release` is for day-to-day
 `Dist` is what games for players are made of. `CMakePresets.json` has a preset for each:
 `cmake --preset release`, then `cmake --build --preset release`.
 
+Makefiles build one file at a time unless `--parallel 4` asks for more. Some files of Strata
+need much memory to compile, so ask for no more than one job for every 2 GB of memory:
+`--parallel` without a number has Makefiles start every job at once, which can use up the
+memory of a laptop.
+
 The programs are in `build/bin/<configuration>/`:
 
 | Program | What it is |
