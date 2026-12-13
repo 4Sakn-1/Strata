@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
+#include <thread>
 
 namespace Strata::Tests {
 
@@ -59,6 +60,16 @@ namespace Strata::Tests {
 			TriggerAccessViolation();
 		else if (scenario == "stack-overflow")
 			s_OverflowStack(0);
+		else if (scenario == "thread-stack-overflow")
+		{
+			// A thread that the engine could have started, which overflows its stack.
+			std::thread overflowing([]()
+			{
+				CrashHandler::PrepareThread();
+				s_OverflowStack(0);
+			});
+			overflowing.join();
+		}
 		else if (scenario == "small-stack")
 			RunWithSmallStack([]() { s_CountDown((int)SmallStackDepth); });
 		else if (scenario == "abort")

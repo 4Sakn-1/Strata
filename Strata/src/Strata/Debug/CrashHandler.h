@@ -17,8 +17,17 @@ namespace Strata {
 	class CrashHandler
 	{
 	public:
-		/// Installs the process-wide handlers. Later calls do nothing.
+		/// Installs the process-wide handlers, and prepares the calling thread (see
+		/// PrepareThread). Later calls do nothing.
 		static void Install();
+
+		/// Lets the handlers report a stack overflow of the calling thread: keeps stack in
+		/// reserve for the report on Windows, and gives the signals of the thread a stack of
+		/// their own elsewhere, which the thread keeps until it ends. A thread that overflows
+		/// its stack without it ends the process without a report. The threads that the
+		/// engine and the editor start call it first; those that libraries start, such as the
+		/// device thread of miniaudio, go without. Calling it again does nothing.
+		static void PrepareThread();
 
 		/// Describes what the process is busy with, for example "loading scene 'Level1'".
 		/// Crash reports include the text. An empty string clears it.

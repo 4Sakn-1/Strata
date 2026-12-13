@@ -4,6 +4,7 @@
 #include "Strata/Core/Assert.h"
 #include "Strata/Core/Log.h"
 #include "Strata/Core/PlatformDetection.h"
+#include "Strata/Debug/CrashHandler.h"
 
 #include <algorithm>
 #include <atomic>
@@ -126,7 +127,11 @@ namespace Strata {
 
 		// The thread holds the state as long as it reads, which may be after the channel is
 		// gone: a wait for input cannot be broken off on every platform.
-		std::thread(&StdioChannel::ReadInput, m_State, maxLineLength).detach();
+		std::thread([state = m_State, maxLineLength]
+		{
+			CrashHandler::PrepareThread();
+			ReadInput(state, maxLineLength);
+		}).detach();
 	}
 
 	StdioChannel::~StdioChannel() = default;

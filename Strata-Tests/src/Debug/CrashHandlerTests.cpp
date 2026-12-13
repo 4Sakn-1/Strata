@@ -133,6 +133,16 @@ TEST_CASE("A crashing process reports why and where it died", "[debug][crash]")
 #endif
 	}
 
+	SECTION("stack overflow of another thread that the crash handler prepared")
+	{
+		const ProcessResult result = RunScenario("thread-stack-overflow");
+#ifdef ST_PLATFORM_WINDOWS
+		CheckCrashReport(result, "Stack overflow");
+#else
+		CheckCrashReport(result, "");
+#endif
+	}
+
 	SECTION("abort")
 	{
 		const ProcessResult result = RunScenario("abort");

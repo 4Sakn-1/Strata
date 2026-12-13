@@ -342,10 +342,6 @@ namespace Strata {
 			s_ReportFinished = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
 			s_PreviousExceptionFilter = ::SetUnhandledExceptionFilter(OnUnhandledException);
 
-			// Keep enough stack in reserve for the calling thread to react to a stack overflow.
-			ULONG stackGuarantee = 64 * 1024;
-			::SetThreadStackGuarantee(&stackGuarantee);
-
 			std::signal(SIGABRT, OnAbort);
 			_set_purecall_handler(OnPureCall);
 			_set_invalid_parameter_handler(OnInvalidParameter);
@@ -448,6 +444,22 @@ namespace Strata {
 			::raise(signalNumber);
 		}
 
+		// The signal stack of a thread, given back when the thread ends.
+		struct ThreadSignalStack
+		{
+			std::unique_ptr<char[]> Memory;
+
+			~ThreadSignalStack()
+			{
+				if (!Memory)
+					return;
+				stack_t disabled = {};
+				disabled.ss_flags = SS_DISABLE;
+				::sigaltstack(&disabled, nullptr);
+			}
+		};
+		thread_local ThreadSignalStack s_ThreadSignalStack;
+
 		void InstallPlatformHandlers()
 		{
 	#if ST_HAS_BACKTRACE
@@ -455,13 +467,6 @@ namespace Strata {
 			void* address = nullptr;
 			::backtrace(&address, 1);
 	#endif
-
-			// A separate stack lets the handler run after the calling thread overflowed its own.
-			static char s_SignalStack[c_SignalStackSize];
-			stack_t signalStack = {};
-			signalStack.ss_sp = s_SignalStack;
-			signalStack.ss_size = sizeof(s_SignalStack);
-			::sigaltstack(&signalStack, nullptr);
 
 			struct sigaction action = {};
 			action.sa_handler = OnFatalSignal;
@@ -572,6 +577,26 @@ namespace Strata {
 
 		std::set_terminate(OnTerminate);
 		InstallPlatformHandlers();
+		PrepareThread();
+	}
+
+	void CrashHandler::PrepareThread()
+	{
+#ifdef ST_PLATFORM_WINDOWS
+		// Enough stack in reserve for the exception filter to report an overflow of the stack.
+		ULONG stackGuarantee = 64 * 1024;
+		::SetThreadStackGuarantee(&stackGuarantee);
+#else
+		// A stack of their own lets the signal handlers run after the thread overflowed its own.
+		if (s_ThreadSignalStack.Memory)
+			return;
+		s_ThreadSignalStack.Memory = std::make_unique<char[]>(c_SignalStackSize);
+		stack_t signalStack = {};
+		signalStack.ss_sp = s_ThreadSignalStack.Memory.get();
+		signalStack.ss_size = c_SignalStackSize;
+		if (::sigaltstack(&signalStack, nullptr) != 0)
+			s_ThreadSignalStack.Memory.reset();
+#endif
 	}
 
 	void CrashHandler::SetActivity(const std::string& activity)

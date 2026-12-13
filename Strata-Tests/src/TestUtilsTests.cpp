@@ -64,8 +64,11 @@ TEST_CASE("Recursion as deep as the data of the tests does not fit on a small st
 	CHECK(result.ExitCode != 0);
 	CHECK_THAT(result.Output, !ContainsSubstring("did not end the process"));
 
+	// The crash handler reports it, as RunWithSmallStack prepares its thread for that.
 #ifdef ST_PLATFORM_WINDOWS
 	CHECK_THAT(result.Output, ContainsSubstring("Fatal error: Stack overflow"));
+#else
+	CHECK_THAT(result.Output, ContainsSubstring("Fatal error: "));
 #endif
 }
 

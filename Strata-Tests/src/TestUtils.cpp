@@ -2,6 +2,7 @@
 
 #include <Strata/Asset/AssetManager.h>
 #include <Strata/Core/FileSystem.h>
+#include <Strata/Debug/CrashHandler.h>
 #include <Strata/Utils/Hash.h>
 #include <Strata/Utils/PlatformUtils.h>
 
@@ -41,6 +42,8 @@ namespace Strata::Tests {
 
 		void RunSmallStackCall(SmallStackCall& call)
 		{
+			// As every thread of the engine, so that an overflow is reported.
+			CrashHandler::PrepareThread();
 			try
 			{
 				(*call.Function)();

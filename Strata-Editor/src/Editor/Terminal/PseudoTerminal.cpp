@@ -2,6 +2,7 @@
 
 #include <Strata/Core/Assert.h>
 #include <Strata/Core/FileSystem.h>
+#include <Strata/Debug/CrashHandler.h>
 #include <Strata/Core/Log.h>
 
 #include <algorithm>
@@ -805,8 +806,16 @@ namespace Strata {
 #endif
 
 		State& shared = *state;
-		state->Reader = std::thread([&shared] { ReadOutput(shared); });
-		state->Writer = std::thread([&shared] { WriteInput(shared); });
+		state->Reader = std::thread([&shared]
+		{
+			CrashHandler::PrepareThread();
+			ReadOutput(shared);
+		});
+		state->Writer = std::thread([&shared]
+		{
+			CrashHandler::PrepareThread();
+			WriteInput(shared);
+		});
 		return Scope<PseudoTerminal>(new PseudoTerminal(state, specification.Columns, specification.Rows));
 	}
 
@@ -921,7 +930,11 @@ namespace Strata {
 		{
 			DWORD exitCode = 0;
 			state.ExitCode = GetExitCodeProcess(state.Process, &exitCode) ? (int)exitCode : -1;
-			state.Closer = std::thread([&state] { ClosePseudoConsole(state.Console); });
+			state.Closer = std::thread([&state]
+			{
+				CrashHandler::PrepareThread();
+				ClosePseudoConsole(state.Console);
+			});
 		}
 #else
 		TakeStatus(state, false);
