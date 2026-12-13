@@ -1,0 +1,70 @@
+# Builds Strata and runs its tests in every configuration on the three systems it is for.
+#
+# The runners have no graphics card. On Linux the tests draw with the software Vulkan driver
+# of Mesa, on a display that xvfb makes, under the validation layer of Vulkan, and may skip
+# nothing (STRATA_REQUIRE_GPU, STRATA_REQUIRE_DISPLAY, STRATA_REQUIRE_GPU_VALIDATION). On Windows and macOS the tests that need a Vulkan device skip
+# themselves where the runner has none.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} ${{ matrix.configuration }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+        configuration: [Debug, Release, Dist]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install what GLFW and the tests need
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes xorg-dev libwayland-dev libxkbcommon-dev mesa-vulkan-drivers libvulkan1 vulkan-validationlayers xvfb
+
+      # Generators with one configuration take it here, the others when they build and test.
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.configuration }}
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.configuration }} --parallel 4
+
+      - name: Test
+        if: runner.os != 'Linux'
+        run: ctest --test-dir build -C ${{ matrix.configuration }} --output-on-failure -j 4
+
+      - name: Test with a graphics device and a display
+        if: runner.os == 'Linux'
+        env:
+          STRATA_REQUIRE_GPU: 1
+          STRATA_REQUIRE_DISPLAY: 1
+          STRATA_REQUIRE_GPU_VALIDATION: 1
+        run: xvfb-run --auto-servernum ctest --test-dir build -C ${{ matrix.configuration }} --output-on-failure -j 4
+
+      # The pictures that the tests drew and the logs. Not the rest of the output: some tests
+      # leave files there with names that only some systems allow, which artifacts refuse.
+      - name: Keep what the tests wrote
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-output-${{ matrix.os }}-${{ matrix.configuration }}
+          path: |
+            build/test-output/images
+            build/test-output/**/*.log
+          if-no-files-found: ignore

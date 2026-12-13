@@ -1,0 +1,205 @@
+#include "stpch.h"
+
+// The module is built into the engine, which hands it to Python itself (see
+// ScriptEngine::Init). Its entry point stays inside the executable instead of being exported
+// from it, as the entry point of a module in a library of its own would be.
+#define PYBIND11_EXPORT
+#include "Strata/Scripting/ScriptGlue.h"
+
+#include "Strata/Asset/AssetManager.h"
+#include "Strata/Asset/AssetSource.h"
+#include "Strata/Core/EmbeddedResources.h"
+#include "Strata/Game/Game.h"
+#include "Strata/Scene/Components.h"
+#include "Strata/Scripting/ScriptRun.h"
+
+#include <pybind11/native_enum.h>
+
+#include <algorithm>
+
+namespace Strata {
+
+	namespace {
+
+		// The levels of strata._log, as LogLevel numbers them.
+		void LogScriptMessage(int level, const std::string& message)
+		{
+			switch (level)
+			{
+				case (int)LogLevel::Trace:
+					ST_TRACE("{0}", message);
+					return;
+				case (int)LogLevel::Info:
+					ST_INFO("{0}", message);
+					return;
+				case (int)LogLevel::Warn:
+					ST_WARN("{0}", message);
+					return;
+				case (int)LogLevel::Error:
+					ST_ERROR("{0}", message);
+					return;
+				case (int)LogLevel::Critical:
+					ST_CRITICAL("{0}", message);
+					return;
+			}
+
+			throw py::value_error(fmt::format("{0} is no log level", level));
+		}
+
+		// Where the module @p name of the game is: (path, True) for a package with an
+		// __init__.py, (path, False) for a module and (None, True) for a directory without an
+		// __init__.py. None when the game has no such module. Module names are spelled exactly
+		// as their files are, although asset paths ignore case, so that a game runs the same on
+		// every system.
+		py::object FindScript(const std::string& name)
+		{
+			const Ref<AssetSource> source = AssetManager::GetSource();
+			if (!source)
+				return py::none();
+
+			std::string base = name;
+			std::replace(base.begin(), base.end(), '.', '/');
+
+			const std::string package = base + "/__init__.py";
+			if (source->GetCanonicalPath(package) == package)
+				return py::make_tuple(package, true);
+
+			const std::string module = base + ".py";
+			if (source->GetCanonicalPath(module) == module)
+				return py::make_tuple(module, false);
+
+			const std::string prefix = base + "/";
+			const std::vector<std::string> files = source->List(base);
+			const bool directory = std::any_of(files.begin(), files.end(), [&prefix](const std::string& file) { return file.starts_with(prefix); });
+			return directory ? py::make_tuple(py::none(), true) : py::object(py::none());
+		}
+
+		// The bytes of a script file. Raises ImportError when it cannot be read, which the log
+		// says why.
+		py::bytes ReadScript(const std::string& path)
+		{
+			const Ref<AssetSource> source = AssetManager::GetSource();
+			const std::optional<Buffer> data = source ? source->Read(path) : std::nullopt;
+			if (!data)
+				throw py::import_error(fmt::format("the script file '{0}' cannot be read", path));
+
+			return py::bytes(reinterpret_cast<const char*>(data->Data()), (size_t)data->Size());
+		}
+
+		// strata.Log, which holds nothing.
+		struct ScriptLog
+		{
+		};
+
+		void BindModuleFunctions(py::module_& module)
+		{
+			module.def("_log", &LogScriptMessage, py::arg("level"), py::arg("message"));
+			module.def("_find_script", &FindScript, py::arg("name"));
+			module.def("_read_script", &ReadScript, py::arg("path"));
+
+			module.def("scenes", []()
+			{
+				py::list scenes;
+				RequireScriptThread();
+				for (const ScriptRun* run : GetScriptRuns())
+					scenes.append(py::cast(ScriptScene{ run->GetID() }));
+
+				return scenes;
+			}, "The scenes that run, in the order they started.");
+			py::native_enum<CursorMode>(module, "CursorMode", "enum.Enum", "How the mouse cursor behaves over the picture of the game.")
+				.value("NORMAL", CursorMode::Normal, "Shown, and free to go anywhere.")
+				.value("HIDDEN", CursorMode::Hidden, "Not shown while it is over the picture of the game.")
+				.value("LOCKED", CursorMode::Locked, "Not shown, and kept in the window: Input.mouse_delta says how the mouse moves, and Input.mouse_position is no place on the picture.")
+				.finalize();
+			module.def("set_cursor_mode", [](CursorMode mode)
+			{
+				RequireScriptThread();
+				Game* game = Game::GetRunning();
+				if (!game)
+					throw std::runtime_error("there is no game to set the cursor of");
+
+				game->SetCursorMode(mode);
+			}, py::arg("mode"),
+				"Has the mouse cursor behave as mode says over the picture of the game, until the game ends or asks for another mode. A game starts with CursorMode.NORMAL. In the editor, the cursor behaves so only while the window Game has the focus, and Escape gives back a locked cursor until the picture is clicked.");
+			module.def("cursor_mode", []()
+			{
+				RequireScriptThread();
+				Game* game = Game::GetRunning();
+				if (!game)
+					throw std::runtime_error("there is no game to have a cursor");
+
+				return game->GetCursorMode();
+			}, "How the game has the mouse cursor behave, as set_cursor_mode asked for it last.");
+			module.def("load_scene", [](const std::string& path)
+			{
+				RequireScriptThread();
+				Game* game = Game::GetRunning();
+				if (!game)
+					throw std::runtime_error("there is no game to load a scene into");
+
+				return game->LoadScene(ToAssetPath(path));
+			}, py::arg("path"),
+				"Has the game go on with the scene of a file, named by its asset path, once the update of the current frame is over: the scene that runs stops, and the new one starts. A later call takes the place of an earlier one. Returns False when the scene cannot be loaded, and the log says why; nothing changes then.");
+			module.def("quit", [](int64_t exitCode)
+			{
+				RequireScriptThread();
+				Game* game = Game::GetRunning();
+				if (!game)
+					throw std::runtime_error("there is no game to quit");
+
+				// POSIX systems pass on the lowest 8 bits of an exit code alone.
+				if (exitCode < 0 || exitCode > 255)
+					throw py::value_error(fmt::format("exit_code has to be from 0 to 255, not {0}", exitCode));
+
+				game->Quit((int)exitCode);
+			}, py::arg("exit_code") = 0, "Ends the game once the update of the current frame is over, without the change of scene that load_scene may have asked for. An exported game then exits with exit_code, from 0 to 255: the exit codes that every system passes on as they are.");
+			module.attr("ALL_LAYERS") = AllCollisionLayers;
+
+			py::class_<ScriptLog> log(module, "Log",
+				"Puts messages into the log of the game, next to what scripts print, which goes in as info.", py::is_final());
+			log.def_static("trace", [](const py::handle& message) { LogScriptMessage((int)LogLevel::Trace, py::str(message)); },
+				py::arg("message"), "Logs a message that only matters while a game is being worked on: exported games leave it out.");
+			log.def_static("info", [](const py::handle& message) { LogScriptMessage((int)LogLevel::Info, py::str(message)); },
+				py::arg("message"), "Logs a message.");
+			log.def_static("warn", [](const py::handle& message) { LogScriptMessage((int)LogLevel::Warn, py::str(message)); },
+				py::arg("message"), "Logs a message about something that may be wrong.");
+			log.def_static("error", [](const py::handle& message) { LogScriptMessage((int)LogLevel::Error, py::str(message)); },
+				py::arg("message"), "Logs a message about something that is wrong.");
+			log.def_static("critical", [](const py::handle& message) { LogScriptMessage((int)LogLevel::Critical, py::str(message)); },
+				py::arg("message"), "Logs a message about something that keeps the game from going on.");
+		}
+
+		// The part of the module that is written in Python, which uses everything else.
+		void ExecuteModuleSource(py::module_& module)
+		{
+			constexpr const char* name = "<strata>";
+			const std::span<const uint8_t> resource = EmbeddedResources::Get("Scripting/strata.py");
+			ST_CORE_ASSERT(!resource.empty(), "strata.py is built into the engine");
+
+			const py::str source(reinterpret_cast<const char*>(resource.data()), resource.size());
+			// Tracebacks show its lines, which no file holds.
+			py::module_::import("linecache").attr("cache")[py::str(name)] = py::make_tuple(py::len(source), py::none(), source.attr("splitlines")(true), name);
+
+			const py::module_ builtins = py::module_::import("builtins");
+			const py::object code = builtins.attr("compile")(source, name, "exec", 0, true);
+			builtins.attr("exec")(code, module.attr("__dict__"));
+		}
+
+	}
+
+	void BindModule(py::module_& module)
+	{
+		BindMath(module);
+		BindScene(module);
+		BindComponents(module);
+		BindInput(module);
+		BindModuleFunctions(module);
+		ExecuteModuleSource(module);
+	}
+
+}
+
+PYBIND11_MODULE(strata, module)
+{
+	Strata::BindModule(module);
+}

@@ -1,0 +1,35 @@
+# What Doxygen makes the reference of Strata of (see StrataDocs.cmake). Options that are not
+# named here keep the defaults of Doxygen.
+
+PROJECT_NAME           = Strata
+PROJECT_NUMBER         = @PROJECT_VERSION@
+PROJECT_BRIEF          = "A 2D game engine"
+OUTPUT_DIRECTORY       = "@STRATA_DOCS_DIR@"
+
+# The headers of the engine and the editor, the stub of the module strata, which describes
+# what scripts use in the Python that Doxygen reads, and the documents of the repository that
+# are there (see StrataDocs.cmake).
+INPUT                  = @STRATA_DOCS_DOCUMENTS@ \
+                         "@CMAKE_SOURCE_DIR@/Strata/src" \
+                         "@CMAKE_SOURCE_DIR@/Strata-Editor/src" \
+                         "@CMAKE_SOURCE_DIR@/Strata/Resources/Scripting/strata.pyi"
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h *.pyi *.md
+EXTENSION_MAPPING      = pyi=Python
+USE_MDFILE_AS_MAINPAGE = "@CMAKE_SOURCE_DIR@/README.md"
+STRIP_FROM_PATH        = "@CMAKE_SOURCE_DIR@"
+STRIP_FROM_INC_PATH    = "@CMAKE_SOURCE_DIR@/Strata/src" \
+                         "@CMAKE_SOURCE_DIR@/Strata-Editor/src"
+
+# Everything that code can use is in the reference, whether it has a comment or not.
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+
+# A comment that Doxygen cannot use fails the target, so that the comments stay true.
+QUIET                  = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_AS_ERROR          = FAIL_ON_WARNINGS

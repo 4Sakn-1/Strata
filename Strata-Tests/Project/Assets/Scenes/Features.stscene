@@ -1,0 +1,1691 @@
+{
+  "Version": 1,
+  "Lighting": {
+    "AmbientColor": [0.35, 0.35, 0.45]
+  },
+  "Entities": [
+    {
+      "ID": "17386838491263961984",
+      "Name": "Camera",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Camera": {
+        "Primary": true,
+        "OrthographicSize": 10.0,
+        "NearClip": -1000.0,
+        "FarClip": 1000.0,
+        "BackgroundColor": [0.05, 0.06, 0.09, 1.0]
+      }
+    },
+    {
+      "ID": "2249572674265521109",
+      "Name": "Spare camera",
+      "Active": true,
+      "Transform": {
+        "Translation": [3.0, 1.0, 2.0],
+        "Rotation": 0.1,
+        "Scale": [1.0, 1.0]
+      },
+      "Camera": {
+        "Primary": false,
+        "OrthographicSize": 6.0,
+        "NearClip": -10.0,
+        "FarClip": 10.0,
+        "BackgroundColor": [0.2, 0.1, 0.1, 0.5]
+      }
+    },
+    {
+      "ID": "2605395225712155017",
+      "Name": "Lights",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      }
+    },
+    {
+      "ID": "3811017143397398371",
+      "Name": "Lamp",
+      "Parent": "2605395225712155017",
+      "Active": true,
+      "Transform": {
+        "Translation": [-5.0, 0.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Light2D": {
+        "Type": "Point",
+        "Color": [1.0, 0.75, 0.4],
+        "Intensity": 1.6,
+        "Radius": 6.0,
+        "Falloff": 1.5,
+        "Height": 0.6,
+        "InnerAngle": 0.34906584,
+        "OuterAngle": 0.5235988,
+        "Elevation": 0.7853982,
+        "Enabled": true
+      }
+    },
+    {
+      "ID": "5068772896594950519",
+      "Name": "Spot",
+      "Parent": "2605395225712155017",
+      "Active": true,
+      "Transform": {
+        "Translation": [2.5, 4.6, 0.0],
+        "Rotation": -1.9,
+        "Scale": [1.0, 1.0]
+      },
+      "Light2D": {
+        "Type": "Spot",
+        "Color": [0.5, 0.7, 1.0],
+        "Intensity": 2.5,
+        "Radius": 7.0,
+        "Falloff": 0.8,
+        "Height": 1.2,
+        "InnerAngle": 0.25,
+        "OuterAngle": 0.5,
+        "Elevation": 0.7853982,
+        "Enabled": true
+      }
+    },
+    {
+      "ID": "13750287345254955826",
+      "Name": "Sun",
+      "Parent": "2605395225712155017",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": -0.7,
+        "Scale": [1.0, 1.0]
+      },
+      "Light2D": {
+        "Type": "Directional",
+        "Color": [1.0, 1.0, 0.9],
+        "Intensity": 0.3,
+        "Radius": 5.0,
+        "Falloff": 1.0,
+        "Height": 1.0,
+        "InnerAngle": 0.34906584,
+        "OuterAngle": 0.5235988,
+        "Elevation": 0.9,
+        "Enabled": true
+      }
+    },
+    {
+      "ID": "14741317601470758610",
+      "Name": "Broken lamp",
+      "Parent": "2605395225712155017",
+      "Active": true,
+      "Transform": {
+        "Translation": [-2.0, -1.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Light2D": {
+        "Type": "Point",
+        "Color": [1.0, 0.0, 0.0],
+        "Intensity": 6.0,
+        "Radius": 8.0,
+        "Falloff": 1.0,
+        "Height": 1.0,
+        "InnerAngle": 0.34906584,
+        "OuterAngle": 0.5235988,
+        "Elevation": 0.7853982,
+        "Enabled": false
+      }
+    },
+    {
+      "ID": "3707235631007204880",
+      "Name": "Pictures",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      }
+    },
+    {
+      "ID": "576830507714623635",
+      "Name": "Title",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 4.3, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Text": {
+        "Text": "Strata",
+        "Font": "Fonts/Roboto-Medium.ttf",
+        "Color": [1.0, 0.9, 0.6, 1.0],
+        "Kerning": 0.0,
+        "LineSpacing": 0.0,
+        "Alignment": "Center",
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "1683450576243584258",
+      "Name": "Plain",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [-7.9, 2.8, 0.0],
+        "Rotation": 0.3,
+        "Scale": [1.2, 0.8]
+      },
+      "SpriteRenderer": {
+        "Color": [0.9, 0.3, 0.3, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "8078935711255577114",
+      "Name": "Bricks",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [-6.3, 2.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.3, 1.3]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 1.0, 1.0, 1.0],
+        "Texture": "Textures/Tiles.png",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [0.5, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 16.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "7563862321541803079",
+      "Name": "Tile",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [-4.8, 2.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.3, 1.3]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 1.0, 1.0, 1.0],
+        "Texture": "Textures/Tiles.png",
+        "NormalMap": "",
+        "UVMin": [0.5, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 16.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "872140665817262417",
+      "Name": "Flipped tile",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [-3.3, 2.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.3, 1.3]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 0.9, 0.7, 1.0],
+        "Texture": "Textures/Tiles.png",
+        "NormalMap": "",
+        "UVMin": [0.5, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 16.0,
+        "FlipX": true,
+        "FlipY": true,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "15860971411825065063",
+      "Name": "Sheet",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [1.8, -0.4, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 1.0, 1.0, 1.0],
+        "Texture": "Textures/Tiles.png",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 16.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "8979255196501106051",
+      "Name": "Tiled",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [-1.2, 2.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [2.4, 1.6]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 1.0, 1.0, 1.0],
+        "Texture": "Textures/Checker.png",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [3.0, 2.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "8438587036502701043",
+      "Name": "Disc",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [1.4, 2.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.4, 1.4]
+      },
+      "CircleRenderer": {
+        "Color": [0.3, 0.7, 1.0, 1.0],
+        "Thickness": 1.0,
+        "Fade": 0.005,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "17815311628523219181",
+      "Name": "Ring",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [3.2, 2.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.4, 1.4]
+      },
+      "CircleRenderer": {
+        "Color": [1.0, 0.8, 0.2, 1.0],
+        "Thickness": 0.3,
+        "Fade": 0.1,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "3328116141166737616",
+      "Name": "Stack",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [5.4, 2.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      }
+    },
+    {
+      "ID": "8540229297843493955",
+      "Name": "Front",
+      "Parent": "3328116141166737616",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.45, -0.3, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.9, 0.9]
+      },
+      "SpriteRenderer": {
+        "Color": [0.3, 0.5, 1.0, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 1,
+        "OrderInLayer": -5
+      }
+    },
+    {
+      "ID": "12208294183089951003",
+      "Name": "Back",
+      "Parent": "3328116141166737616",
+      "Active": true,
+      "Transform": {
+        "Translation": [-0.45, 0.3, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.9, 0.9]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 0.35, 0.3, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 2
+      }
+    },
+    {
+      "ID": "12012717858538544772",
+      "Name": "Middle",
+      "Parent": "3328116141166737616",
+      "Active": true,
+      "Transform": {
+        "Translation": [-0.15, 0.1, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.9, 0.9]
+      },
+      "SpriteRenderer": {
+        "Color": [0.35, 0.9, 0.4, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 1
+      }
+    },
+    {
+      "ID": "3592311260430538579",
+      "Name": "Near",
+      "Parent": "3328116141166737616",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.15, -0.1, 0.5],
+        "Rotation": 0.0,
+        "Scale": [0.9, 0.9]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 0.9, 0.3, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 1
+      }
+    },
+    {
+      "ID": "15504282727722381894",
+      "Name": "Hidden",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [7.7, 1.3, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      }
+    },
+    {
+      "ID": "10022270679647134530",
+      "Name": "Hidden sprite",
+      "Parent": "15504282727722381894",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 0.0, 1.0, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": false,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "17175005489857588440",
+      "Name": "Hidden circle",
+      "Parent": "15504282727722381894",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, -0.9, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "CircleRenderer": {
+        "Color": [1.0, 0.0, 1.0, 1.0],
+        "Thickness": 1.0,
+        "Fade": 0.005,
+        "Lit": false,
+        "Visible": false,
+        "SortingLayer": 3,
+        "OrderInLayer": 4
+      }
+    },
+    {
+      "ID": "758743615067749039",
+      "Name": "Hidden text",
+      "Parent": "15504282727722381894",
+      "Active": true,
+      "Transform": {
+        "Translation": [-1.0, 0.9, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.5, 0.5]
+      },
+      "Text": {
+        "Text": "Hidden",
+        "Font": "",
+        "Color": [1.0, 0.0, 1.0, 1.0],
+        "Kerning": 0.0,
+        "LineSpacing": 0.0,
+        "Alignment": "Left",
+        "Visible": false,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "2965200809755917266",
+      "Name": "Switched off",
+      "Parent": "15504282727722381894",
+      "Active": false,
+      "Transform": {
+        "Translation": [0.0, 0.9, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 0.0, 1.0, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "3026136934136397235",
+      "Name": "Left text",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [-8.6, 1.7, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.4, 0.4]
+      },
+      "Text": {
+        "Text": "Left\naligned",
+        "Font": "",
+        "Color": [0.8, 0.9, 1.0, 1.0],
+        "Kerning": 0.05,
+        "LineSpacing": 0.2,
+        "Alignment": "Left",
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "10008391464294300256",
+      "Name": "Right text",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [8.6, 0.6, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.4, 0.4]
+      },
+      "Text": {
+        "Text": "Right\naligned",
+        "Font": "Fonts/Roboto-Medium.ttf",
+        "Color": [1.0, 0.8, 0.9, 0.9],
+        "Kerning": 0.0,
+        "LineSpacing": 0.0,
+        "Alignment": "Right",
+        "Visible": true,
+        "SortingLayer": 2,
+        "OrderInLayer": 1
+      }
+    },
+    {
+      "ID": "10955469571786913428",
+      "Name": "Windmill",
+      "Parent": "3707235631007204880",
+      "Active": true,
+      "Transform": {
+        "Translation": [7.6, 3.2, 0.0],
+        "Rotation": 0.4,
+        "Scale": [1.4, 0.2]
+      },
+      "SpriteRenderer": {
+        "Color": [0.8, 0.8, 0.9, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "Rigidbody2D": {
+        "Type": "Dynamic",
+        "LinearVelocity": [0.0, 0.0],
+        "AngularVelocity": 2.0,
+        "GravityScale": 0.0,
+        "LinearDamping": 0.5,
+        "AngularDamping": 0.1,
+        "FixedRotation": false,
+        "Bullet": false,
+        "AllowSleep": true
+      }
+    },
+    {
+      "ID": "17483408876776908231",
+      "Name": "Ground",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, -4.5, 0.0],
+        "Rotation": 0.0,
+        "Scale": [17.6, 0.5]
+      },
+      "SpriteRenderer": {
+        "Color": [0.35, 0.3, 0.25, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "Rigidbody2D": {
+        "Type": "Static",
+        "LinearVelocity": [0.0, 0.0],
+        "AngularVelocity": 0.0,
+        "GravityScale": 1.0,
+        "LinearDamping": 0.0,
+        "AngularDamping": 0.0,
+        "FixedRotation": false,
+        "Bullet": false,
+        "AllowSleep": true
+      },
+      "BoxCollider2D": {
+        "Offset": [0.0, 0.0],
+        "Size": [1.0, 1.0],
+        "Density": 1.0,
+        "Friction": 0.6,
+        "Restitution": 0.0,
+        "IsTrigger": false,
+        "CollisionLayers": 1,
+        "CollisionMask": 4294967295
+      }
+    },
+    {
+      "ID": "299511769654947213",
+      "Name": "Crate",
+      "Active": true,
+      "Transform": {
+        "Translation": [-6.0, -2.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 1.0, 1.0, 1.0],
+        "Texture": "Textures/Crate.png",
+        "NormalMap": "Textures/CrateNormal.png",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 16.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "Rigidbody2D": {
+        "Type": "Dynamic",
+        "LinearVelocity": [0.0, 0.0],
+        "AngularVelocity": 0.0,
+        "GravityScale": 1.0,
+        "LinearDamping": 0.0,
+        "AngularDamping": 0.0,
+        "FixedRotation": false,
+        "Bullet": false,
+        "AllowSleep": false
+      },
+      "BoxCollider2D": {
+        "Offset": [0.0, 0.0],
+        "Size": [1.0, 1.0],
+        "Density": 2.0,
+        "Friction": 0.6,
+        "Restitution": 0.0,
+        "IsTrigger": false,
+        "CollisionLayers": 1,
+        "CollisionMask": 4294967295
+      },
+      "Script": {
+        "File": "Scripts/Physics.py",
+        "Class": "FallCheck",
+        "Fields": {
+          "ground": {
+            "Type": "Entity",
+            "Value": "17483408876776908231"
+          },
+          "kick": {
+            "Type": "Float",
+            "Value": 4.0
+          }
+        }
+      }
+    },
+    {
+      "ID": "9918176643626887881",
+      "Name": "Floater",
+      "Active": true,
+      "Transform": {
+        "Translation": [-3.5, -1.2, 0.0],
+        "Rotation": 0.0,
+        "Scale": [2.0, 1.0]
+      },
+      "SpriteRenderer": {
+        "Color": [0.6, 0.8, 0.9, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "Rigidbody2D": {
+        "Type": "Dynamic",
+        "LinearVelocity": [0.0, 0.0],
+        "AngularVelocity": 0.0,
+        "GravityScale": 0.0,
+        "LinearDamping": 0.0,
+        "AngularDamping": 0.0,
+        "FixedRotation": false,
+        "Bullet": false,
+        "AllowSleep": true
+      },
+      "BoxCollider2D": {
+        "Offset": [0.0, 0.0],
+        "Size": [1.0, 1.0],
+        "Density": 1.0,
+        "Friction": 0.6,
+        "Restitution": 0.0,
+        "IsTrigger": false,
+        "CollisionLayers": 1,
+        "CollisionMask": 4294967295
+      },
+      "Script": {
+        "File": "Scripts/Physics.py",
+        "Class": "PushCheck",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "13772015587684322274",
+      "Name": "Platform",
+      "Active": true,
+      "Transform": {
+        "Translation": [-1.0, -2.9, 0.0],
+        "Rotation": 0.0,
+        "Scale": [2.0, 0.3]
+      },
+      "SpriteRenderer": {
+        "Color": [0.7, 0.6, 0.9, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "Rigidbody2D": {
+        "Type": "Kinematic",
+        "LinearVelocity": [1.0, 0.0],
+        "AngularVelocity": 0.0,
+        "GravityScale": 1.0,
+        "LinearDamping": 0.0,
+        "AngularDamping": 0.0,
+        "FixedRotation": false,
+        "Bullet": false,
+        "AllowSleep": true
+      },
+      "BoxCollider2D": {
+        "Offset": [0.0, 0.05],
+        "Size": [1.0, 1.0],
+        "Density": 1.0,
+        "Friction": 0.8,
+        "Restitution": 0.2,
+        "IsTrigger": false,
+        "CollisionLayers": 1,
+        "CollisionMask": 4294967295
+      },
+      "Script": {
+        "File": "Scripts/Physics.py",
+        "Class": "KinematicCheck",
+        "Fields": {
+          "turn_after": {
+            "Type": "Float",
+            "Value": 2.0
+          }
+        }
+      }
+    },
+    {
+      "ID": "3799592602340566837",
+      "Name": "Zone",
+      "Active": true,
+      "Transform": {
+        "Translation": [4.5, -2.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "BoxCollider2D": {
+        "Offset": [0.0, 0.0],
+        "Size": [2.0, 1.0],
+        "Density": 1.0,
+        "Friction": 0.6,
+        "Restitution": 0.0,
+        "IsTrigger": true,
+        "CollisionLayers": 1,
+        "CollisionMask": 4294967295
+      },
+      "Script": {
+        "File": "Scripts/Physics.py",
+        "Class": "TriggerCheck",
+        "Fields": {
+          "visitor": {
+            "Type": "Entity",
+            "Value": "1412677663707200962"
+          }
+        }
+      }
+    },
+    {
+      "ID": "5731996060879810013",
+      "Name": "Zone picture",
+      "Parent": "3799592602340566837",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [2.0, 1.0]
+      },
+      "SpriteRenderer": {
+        "Color": [0.3, 1.0, 0.5, 0.25],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "1412677663707200962",
+      "Name": "Ball",
+      "Active": true,
+      "Transform": {
+        "Translation": [4.5, 0.2, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Rigidbody2D": {
+        "Type": "Dynamic",
+        "LinearVelocity": [0.0, 0.0],
+        "AngularVelocity": 0.0,
+        "GravityScale": 1.0,
+        "LinearDamping": 0.0,
+        "AngularDamping": 0.0,
+        "FixedRotation": true,
+        "Bullet": true,
+        "AllowSleep": true
+      },
+      "Script": {
+        "File": "Scripts/Physics.py",
+        "Class": "VisitorCheck",
+        "Fields": {
+          "ground": {
+            "Type": "Entity",
+            "Value": "17483408876776908231"
+          },
+          "zone": {
+            "Type": "Entity",
+            "Value": "3799592602340566837"
+          }
+        }
+      }
+    },
+    {
+      "ID": "4740630057340015640",
+      "Name": "Ball shape",
+      "Parent": "1412677663707200962",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.5, 0.5]
+      },
+      "CircleRenderer": {
+        "Color": [1.0, 0.5, 0.2, 1.0],
+        "Thickness": 1.0,
+        "Fade": 0.005,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "CircleCollider2D": {
+        "Offset": [0.0, 0.0],
+        "Radius": 0.5,
+        "Density": 2.0,
+        "Friction": 0.1,
+        "Restitution": 0.5,
+        "IsTrigger": false,
+        "CollisionLayers": 1,
+        "CollisionMask": 4294967295
+      }
+    },
+    {
+      "ID": "17763323194929289639",
+      "Name": "Ghost",
+      "Active": true,
+      "Transform": {
+        "Translation": [7.8, -3.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.5, 0.5]
+      },
+      "SpriteRenderer": {
+        "Color": [1.0, 1.0, 1.0, 0.35],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "BoxCollider2D": {
+        "Offset": [0.0, 0.0],
+        "Size": [1.0, 1.0],
+        "Density": 1.0,
+        "Friction": 0.6,
+        "Restitution": 0.0,
+        "IsTrigger": false,
+        "CollisionLayers": 2,
+        "CollisionMask": 1
+      }
+    },
+    {
+      "ID": "14119291964655754037",
+      "Name": "Post",
+      "Active": true,
+      "Transform": {
+        "Translation": [-8.0, -3.5, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Rigidbody2D": {
+        "Type": "Static",
+        "LinearVelocity": [0.0, 0.0],
+        "AngularVelocity": 0.0,
+        "GravityScale": 1.0,
+        "LinearDamping": 0.0,
+        "AngularDamping": 0.0,
+        "FixedRotation": false,
+        "Bullet": false,
+        "AllowSleep": true
+      }
+    },
+    {
+      "ID": "7649041581270862234",
+      "Name": "Pillar",
+      "Parent": "14119291964655754037",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "CapsuleCollider2D": {
+        "Offset": [0.0, 0.25],
+        "Size": [0.5, 1.5],
+        "Density": 3.0,
+        "Friction": 0.3,
+        "Restitution": 0.1,
+        "IsTrigger": false,
+        "CollisionLayers": 8,
+        "CollisionMask": 4294967287
+      }
+    },
+    {
+      "ID": "11432937278472452520",
+      "Name": "Pillar picture",
+      "Parent": "7649041581270862234",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.25, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.5, 1.5]
+      },
+      "SpriteRenderer": {
+        "Color": [0.6, 0.6, 0.65, 1.0],
+        "Texture": "",
+        "NormalMap": "",
+        "UVMin": [0.0, 0.0],
+        "UVMax": [1.0, 1.0],
+        "Tiling": [1.0, 1.0],
+        "PixelsPerUnit": 0.0,
+        "FlipX": false,
+        "FlipY": false,
+        "Lit": true,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      }
+    },
+    {
+      "ID": "2641059440560399183",
+      "Name": "Sensor",
+      "Parent": "14119291964655754037",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 2.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "CircleCollider2D": {
+        "Offset": [0.25, 0.0],
+        "Radius": 0.75,
+        "Density": 1.0,
+        "Friction": 0.6,
+        "Restitution": 0.0,
+        "IsTrigger": true,
+        "CollisionLayers": 4,
+        "CollisionMask": 5
+      }
+    },
+    {
+      "ID": "10805682472011719163",
+      "Name": "Gate",
+      "Parent": "14119291964655754037",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.5, 3.2, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "CapsuleCollider2D": {
+        "Offset": [0.0, 0.0],
+        "Size": [1.5, 0.4],
+        "Density": 1.0,
+        "Friction": 0.6,
+        "Restitution": 0.0,
+        "IsTrigger": true,
+        "CollisionLayers": 1,
+        "CollisionMask": 4294967295
+      }
+    },
+    {
+      "ID": "10197180959768873823",
+      "Name": "Sounds",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      }
+    },
+    {
+      "ID": "10214273496033405438",
+      "Name": "Music",
+      "Parent": "10197180959768873823",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "AudioSource": {
+        "Clip": "Audio/Tone.wav",
+        "Volume": 0.25,
+        "Pitch": 1.0,
+        "Loop": true,
+        "PlayOnStart": true,
+        "Spatial": false,
+        "MinDistance": 1.0,
+        "MaxDistance": 20.0
+      },
+      "Script": {
+        "File": "Scripts/Audio.py",
+        "Class": "AudioCheck",
+        "Fields": {
+          "beeper": {
+            "Type": "Entity",
+            "Value": "18269169286986884768"
+          },
+          "ears": {
+            "Type": "Entity",
+            "Value": "6911325760575266053"
+          }
+        }
+      }
+    },
+    {
+      "ID": "18269169286986884768",
+      "Name": "Beeper",
+      "Parent": "10197180959768873823",
+      "Active": true,
+      "Transform": {
+        "Translation": [3.0, 0.5, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "AudioSource": {
+        "Clip": "Audio/Tone.wav",
+        "Volume": 1.0,
+        "Pitch": 1.5,
+        "Loop": false,
+        "PlayOnStart": false,
+        "Spatial": true,
+        "MinDistance": 2.0,
+        "MaxDistance": 12.0
+      }
+    },
+    {
+      "ID": "6911325760575266053",
+      "Name": "Ears",
+      "Parent": "10197180959768873823",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "AudioListener": {
+        "PanDistance": 6.0
+      }
+    },
+    {
+      "ID": "9562167076190258364",
+      "Name": "Scripts",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      }
+    },
+    {
+      "ID": "14141019849215391941",
+      "Name": "Holder",
+      "Parent": "9562167076190258364",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Scripting.py",
+        "Class": "Holder",
+        "Fields": {
+          "count": {
+            "Type": "Int",
+            "Value": 5
+          },
+          "partner": {
+            "Type": "Entity",
+            "Value": "7827680014902771658"
+          }
+        }
+      }
+    },
+    {
+      "ID": "7827680014902771658",
+      "Name": "Partner",
+      "Parent": "14141019849215391941",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      }
+    },
+    {
+      "ID": "6258140468041332182",
+      "Name": "Sleeper",
+      "Parent": "9562167076190258364",
+      "Active": false,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Scripting.py",
+        "Class": "Sleeper",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "3336149582695824708",
+      "Name": "Faulty",
+      "Parent": "9562167076190258364",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Scripting.py",
+        "Class": "Faulty",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "265665010599138187",
+      "Name": "Input readout",
+      "Parent": "9562167076190258364",
+      "Active": true,
+      "Transform": {
+        "Translation": [-8.6, 0.6, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.28, 0.28]
+      },
+      "Text": {
+        "Text": "Play the scene to see the input",
+        "Font": "",
+        "Color": [0.7, 0.75, 0.8, 1.0],
+        "Kerning": 0.0,
+        "LineSpacing": 0.0,
+        "Alignment": "Left",
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "Script": {
+        "File": "Scripts/Inputs.py",
+        "Class": "InputReadout",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "945554166982888780",
+      "Name": "Checks",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      }
+    },
+    {
+      "ID": "14106466813371329221",
+      "Name": "Math check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/MathCheck.py",
+        "Class": "MathCheck",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "6321777827827385677",
+      "Name": "Entity check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/EntityCheck.py",
+        "Class": "EntityCheck",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "6139814149270539993",
+      "Name": "Transform check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/TransformCheck.py",
+        "Class": "TransformCheck",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "7272598660077246069",
+      "Name": "Scene check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [6.5, 0.8, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/SceneCheck.py",
+        "Class": "SceneCheck",
+        "Fields": {
+          "camera": {
+            "Type": "Entity",
+            "Value": "17386838491263961984"
+          },
+          "clip": {
+            "Type": "String",
+            "Value": "Audio/Tone.wav"
+          },
+          "ears": {
+            "Type": "Entity",
+            "Value": "6911325760575266053"
+          },
+          "prefab": {
+            "Type": "String",
+            "Value": "Prefabs/Spark.stprefab"
+          },
+          "spare": {
+            "Type": "Entity",
+            "Value": "2249572674265521109"
+          }
+        }
+      }
+    },
+    {
+      "ID": "5271704386924176879",
+      "Name": "Rendering check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Rendering.py",
+        "Class": "RenderingCheck",
+        "Fields": {
+          "camera": {
+            "Type": "Entity",
+            "Value": "17386838491263961984"
+          },
+          "crate": {
+            "Type": "Entity",
+            "Value": "299511769654947213"
+          },
+          "ring": {
+            "Type": "Entity",
+            "Value": "17815311628523219181"
+          },
+          "sheet": {
+            "Type": "Entity",
+            "Value": "15860971411825065063"
+          },
+          "spot": {
+            "Type": "Entity",
+            "Value": "5068772896594950519"
+          },
+          "title": {
+            "Type": "Entity",
+            "Value": "576830507714623635"
+          }
+        }
+      }
+    },
+    {
+      "ID": "64353771393697308",
+      "Name": "Input check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Inputs.py",
+        "Class": "InputCheck",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "4351082537032567481",
+      "Name": "Log check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Scripting.py",
+        "Class": "LogCheck",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "4979930252560267279",
+      "Name": "Fields check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Scripting.py",
+        "Class": "FieldsCheck",
+        "Fields": {
+          "count": {
+            "Type": "Int",
+            "Value": 42
+          },
+          "flag": {
+            "Type": "Bool",
+            "Value": true
+          },
+          "holder": {
+            "Type": "Entity",
+            "Value": "14141019849215391941"
+          },
+          "label": {
+            "Type": "String",
+            "Value": "Strata"
+          },
+          "nobody": {
+            "Type": "Entity",
+            "Value": null
+          },
+          "offset": {
+            "Type": "Vec2",
+            "Value": [1.0, 2.0]
+          },
+          "place": {
+            "Type": "Vec3",
+            "Value": [1.0, 2.0, 3.0]
+          },
+          "ratio": {
+            "Type": "Float",
+            "Value": 0.5
+          },
+          "tint": {
+            "Type": "Vec4",
+            "Value": [0.25, 0.5, 0.75, 1.0]
+          },
+          "whole": {
+            "Type": "Int",
+            "Value": 3
+          }
+        }
+      }
+    },
+    {
+      "ID": "171727011535022036",
+      "Name": "Lifecycle check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Scripting.py",
+        "Class": "LifecycleCheck",
+        "Fields": {
+          "faulty": {
+            "Type": "Entity",
+            "Value": "3336149582695824708"
+          },
+          "sleeper": {
+            "Type": "Entity",
+            "Value": "6258140468041332182"
+          }
+        }
+      }
+    },
+    {
+      "ID": "5252600788485172645",
+      "Name": "Query check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Physics.py",
+        "Class": "QueryCheck",
+        "Fields": {
+          "ghost": {
+            "Type": "Entity",
+            "Value": "17763323194929289639"
+          },
+          "ground": {
+            "Type": "Entity",
+            "Value": "17483408876776908231"
+          },
+          "pillar": {
+            "Type": "Entity",
+            "Value": "7649041581270862234"
+          },
+          "zone": {
+            "Type": "Entity",
+            "Value": "3799592602340566837"
+          }
+        }
+      }
+    },
+    {
+      "ID": "13614431177778896372",
+      "Name": "Collider check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Physics.py",
+        "Class": "ColliderCheck",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "1804181525032434071",
+      "Name": "Body check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Physics.py",
+        "Class": "BodyCheck",
+        "Fields": {}
+      }
+    },
+    {
+      "ID": "351366322142519491",
+      "Name": "Director",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 1.3, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.4, 0.4]
+      },
+      "Text": {
+        "Text": "The checks run when the scene plays",
+        "Font": "",
+        "Color": [0.8, 0.85, 0.9, 1.0],
+        "Kerning": 0.0,
+        "LineSpacing": 0.0,
+        "Alignment": "Center",
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "Script": {
+        "File": "Scripts/Director.py",
+        "Class": "Director",
+        "Fields": {
+          "checks": {
+            "Type": "Int",
+            "Value": 18
+          },
+          "finale": {
+            "Type": "String",
+            "Value": "Scenes/Finale.stscene"
+          },
+          "time_limit": {
+            "Type": "Float",
+            "Value": 10.0
+          }
+        }
+      }
+    }
+  ]
+}

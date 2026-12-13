@@ -1,0 +1,57 @@
+{
+  "Version": 1,
+  "Entities": [
+    {
+      "ID": "8255943741355612224",
+      "Name": "Spark",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [0.3, 0.3]
+      },
+      "CircleRenderer": {
+        "Color": [1.0, 0.8, 0.3, 1.0],
+        "Thickness": 1.0,
+        "Fade": 0.3,
+        "Lit": false,
+        "Visible": true,
+        "SortingLayer": 0,
+        "OrderInLayer": 0
+      },
+      "Script": {
+        "File": "Scripts/Spark.py",
+        "Class": "Spark",
+        "Fields": {
+          "speed": {
+            "Type": "Float",
+            "Value": 2.0
+          }
+        }
+      }
+    },
+    {
+      "ID": "4912487151028008314",
+      "Name": "Glow",
+      "Parent": "8255943741355612224",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Light2D": {
+        "Type": "Point",
+        "Color": [1.0, 0.7, 0.3],
+        "Intensity": 1.5,
+        "Radius": 2.0,
+        "Falloff": 1.0,
+        "Height": 1.0,
+        "InnerAngle": 0.34906584,
+        "OuterAngle": 0.5235988,
+        "Elevation": 0.7853982,
+        "Enabled": true
+      }
+    }
+  ]
+}

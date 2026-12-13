@@ -1,0 +1,32 @@
+# Build trees and generated output
+/build/
+/build-*/
+/out/
+/.tools/
+/Testing/
+
+# IDE / editor state
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+CMakeUserPresets.json
+compile_commands.json
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs that the programs write where they are told to
+*.log
+
+# Games that are made with the editor inside this repository, which stay out of it
+/Games/

@@ -1,0 +1,22 @@
+{
+  "Version": 1,
+  "Name": "Features",
+  "AssetDirectory": "Assets",
+  "StartScene": "Scenes/Features.stscene",
+  "Window": {
+    "Width": 960,
+    "Height": 540,
+    "Resizable": false,
+    "Fullscreen": false,
+    "VSync": true
+  },
+  "Rendering": {
+    "DefaultTextureFilter": "Nearest"
+  },
+  "Physics": {
+    "Gravity": [0.0, -10.0],
+    "StepsPerSecond": 50,
+    "SubSteps": 6,
+    "MaxStepsPerFrame": 5
+  }
+}

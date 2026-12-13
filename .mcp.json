@@ -1,0 +1,9 @@
+{
+	"mcpServers": {
+		"strata": {
+			"type": "stdio",
+			"command": "${STRATA_PYTHON:-python}",
+			"args": [ "${CLAUDE_PROJECT_DIR:-.}/scripts/strata_mcp.py" ]
+		}
+	}
+}
