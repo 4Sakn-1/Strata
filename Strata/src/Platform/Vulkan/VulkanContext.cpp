@@ -25,6 +25,17 @@ namespace Strata {
 		constexpr size_t c_MaxFramesInFlight = 2;
 		constexpr const char* c_ValidationLayerName = "VK_LAYER_KHRONOS_validation";
 
+		// Says that the machine has no Vulkan to offer at all: no loader, no driver or no device.
+		// A window cannot do without it, which is an error. A headless context is only needed to
+		// render, and the application goes on without it and warns of that, as on a server.
+		void ReportMissingVulkan(bool hasWindow, const char* message)
+		{
+			if (hasWindow)
+				ST_CORE_ERROR("{0}", message);
+			else
+				ST_CORE_WARN("{0}", message);
+		}
+
 		auto& Vk()
 		{
 			return VULKAN_HPP_DEFAULT_DISPATCHER;
@@ -177,7 +188,7 @@ namespace Strata {
 
 		if (!m_Impl->Loader || !m_Impl->Loader->success())
 		{
-			ST_CORE_ERROR("The Vulkan loader library could not be found. Install a graphics driver with Vulkan 1.3 support.");
+			ReportMissingVulkan(m_Window != nullptr, "The Vulkan loader library could not be found. Install a graphics driver with Vulkan 1.3 support.");
 			return false;
 		}
 
@@ -273,14 +284,16 @@ namespace Strata {
 			}
 		}
 
-		VkApplicationInfo applicationInfo = { VK_STRUCTURE_TYPE_APPLICATION_INFO };
+		VkApplicationInfo applicationInfo{};
+		applicationInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
 		applicationInfo.pApplicationName = "Strata";
 		applicationInfo.applicationVersion = VK_MAKE_API_VERSION(0, 1, 0, 0);
 		applicationInfo.pEngineName = "Strata";
 		applicationInfo.engineVersion = VK_MAKE_API_VERSION(0, 1, 0, 0);
 		applicationInfo.apiVersion = VK_API_VERSION_1_3;
 
-		VkInstanceCreateInfo createInfo = { VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO };
+		VkInstanceCreateInfo createInfo{};
+		createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
 		createInfo.flags = instanceFlags;
 		createInfo.pApplicationInfo = &applicationInfo;
 		createInfo.enabledLayerCount = (uint32_t)layers.size();
@@ -289,6 +302,13 @@ namespace Strata {
 		createInfo.ppEnabledExtensionNames = m_InstanceExtensions.data();
 
 		const VkResult result = Vk().vkCreateInstance(&createInfo, nullptr, &m_Instance);
+		if (result == VK_ERROR_INCOMPATIBLE_DRIVER)
+		{
+			// The loader found no driver of Vulkan.
+			ReportMissingVulkan(m_Window != nullptr, "No Vulkan driver is installed. Install a graphics driver with Vulkan 1.3 support.");
+			m_Instance = VK_NULL_HANDLE;
+			return false;
+		}
 		if (result != VK_SUCCESS)
 		{
 			ST_CORE_ERROR("Could not create the Vulkan instance: {0}", ResultToString(result));
@@ -300,7 +320,8 @@ namespace Strata {
 
 		if (m_DebugUtilsEnabled)
 		{
-			VkDebugUtilsMessengerCreateInfoEXT messengerInfo = { VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT };
+			VkDebugUtilsMessengerCreateInfoEXT messengerInfo{};
+			messengerInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
 			messengerInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
 			messengerInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
 			messengerInfo.pfnUserCallback = VulkanDebugCallback;
@@ -344,7 +365,7 @@ namespace Strata {
 
 		if (devices.empty())
 		{
-			ST_CORE_ERROR("No Vulkan capable graphics device was found.");
+			ReportMissingVulkan(m_Window != nullptr, "No Vulkan capable graphics device was found.");
 			return false;
 		}
 
@@ -370,10 +391,13 @@ namespace Strata {
 				continue;
 			}
 
-			VkPhysicalDeviceVulkan13Features features13 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
-			VkPhysicalDeviceVulkan12Features features12 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES };
+			VkPhysicalDeviceVulkan13Features features13{};
+			features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+			VkPhysicalDeviceVulkan12Features features12{};
+			features12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
 			features12.pNext = &features13;
-			VkPhysicalDeviceFeatures2 features2 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
+			VkPhysicalDeviceFeatures2 features2{};
+			features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
 			features2.pNext = &features12;
 			Vk().vkGetPhysicalDeviceFeatures2(device, &features2);
 
@@ -472,26 +496,31 @@ namespace Strata {
 		VkPhysicalDeviceFeatures supportedFeatures;
 		Vk().vkGetPhysicalDeviceFeatures(m_PhysicalDevice, &supportedFeatures);
 
-		VkPhysicalDeviceVulkan13Features features13 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
+		VkPhysicalDeviceVulkan13Features features13{};
+		features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
 		features13.dynamicRendering = VK_TRUE;
 		features13.synchronization2 = VK_TRUE;
 		features13.shaderDemoteToHelperInvocation = VK_TRUE;
 
-		VkPhysicalDeviceVulkan12Features features12 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES };
+		VkPhysicalDeviceVulkan12Features features12{};
+		features12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
 		features12.timelineSemaphore = VK_TRUE;
 		features12.pNext = &features13;
 
-		VkPhysicalDeviceFeatures2 features2 = { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
+		VkPhysicalDeviceFeatures2 features2{};
+		features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
 		features2.features.samplerAnisotropy = supportedFeatures.samplerAnisotropy;
 		features2.pNext = &features12;
 
 		const float queuePriority = 1.0f;
-		VkDeviceQueueCreateInfo queueInfo = { VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO };
+		VkDeviceQueueCreateInfo queueInfo{};
+		queueInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
 		queueInfo.queueFamilyIndex = m_GraphicsQueueFamily;
 		queueInfo.queueCount = 1;
 		queueInfo.pQueuePriorities = &queuePriority;
 
-		VkDeviceCreateInfo createInfo = { VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO };
+		VkDeviceCreateInfo createInfo{};
+		createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
 		createInfo.pNext = &features2;
 		createInfo.queueCreateInfoCount = 1;
 		createInfo.pQueueCreateInfos = &queueInfo;
@@ -649,7 +678,8 @@ namespace Strata {
 
 		const VkSwapchainKHR oldSwapchain = m_Swapchain;
 
-		VkSwapchainCreateInfoKHR createInfo = { VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR };
+		VkSwapchainCreateInfoKHR createInfo{};
+		createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
 		createInfo.surface = m_Surface;
 		createInfo.minImageCount = imageCount;
 		createInfo.imageFormat = surfaceFormat.format;
@@ -708,7 +738,8 @@ namespace Strata {
 
 		// One more acquire semaphore than frames in flight guarantees a free one every frame.
 		const size_t acquireSemaphoreCount = std::max<size_t>(c_MaxFramesInFlight + 1, actualImageCount);
-		VkSemaphoreCreateInfo semaphoreInfo = { VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
+		VkSemaphoreCreateInfo semaphoreInfo{};
+		semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
 		m_AcquireSemaphores.resize(acquireSemaphoreCount, VK_NULL_HANDLE);
 		for (VkSemaphore& semaphore : m_AcquireSemaphores)
@@ -827,7 +858,8 @@ namespace Strata {
 		m_BarrierCommandList->close();
 		m_Device->executeCommandList(m_BarrierCommandList);
 
-		VkPresentInfoKHR presentInfo = { VK_STRUCTURE_TYPE_PRESENT_INFO_KHR };
+		VkPresentInfoKHR presentInfo{};
+		presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 		presentInfo.waitSemaphoreCount = 1;
 		presentInfo.pWaitSemaphores = &semaphore;
 		presentInfo.swapchainCount = 1;

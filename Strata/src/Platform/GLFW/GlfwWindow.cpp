@@ -117,12 +117,12 @@ namespace Strata {
 			data.Width = (uint32_t)width;
 			data.Height = (uint32_t)height;
 
-			int windowWidth = 0, windowHeight = 0;
-			glfwGetWindowSize(window, &windowWidth, &windowHeight);
-			if (windowWidth > 0 && windowHeight > 0)
+			int logicalWidth = 0, logicalHeight = 0;
+			glfwGetWindowSize(window, &logicalWidth, &logicalHeight);
+			if (logicalWidth > 0 && logicalHeight > 0)
 			{
-				data.PixelScaleX = (float)width / (float)windowWidth;
-				data.PixelScaleY = (float)height / (float)windowHeight;
+				data.PixelScaleX = (float)width / (float)logicalWidth;
+				data.PixelScaleY = (float)height / (float)logicalHeight;
 			}
 
 			if (!data.EventCallback)

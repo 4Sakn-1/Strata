@@ -8,6 +8,7 @@
 #include <Editor/EditorLayer.h>
 
 #include <Strata/Core/FileSystem.h>
+#include <Strata/Game/Game.h>
 #include <Strata/Project/Project.h>
 #include <Strata/Utils/Json.h>
 
@@ -292,6 +293,35 @@ TEST_CASE("The editor goes on while its agent takes nothing of what it answers, 
 	CHECK(answers > 0);
 	CHECK(answers < 64);
 	CHECK(agent.GetChannel().IsClosed());
+}
+
+TEST_CASE("A game that waits for the tools of an agent plays on by itself once the agent has gone", "[editor][automation][endpoint]")
+{
+	const Ref<Project> project = CreateTestProject("Agent-Endpoint-Waiting-Game");
+	EditorSpecification specification;
+	specification.ProjectFile = project->GetProjectFile();
+	EditorFixture fixture(specification);
+	EditorLayer& editor = fixture.GetEditor();
+	AgentEndpoint& endpoint = editor.GetAgentEndpoint();
+	REQUIRE(endpoint.Open());
+	{
+		RemoteAgent agent = ConnectAgent(fixture);
+		agent.Initialize();
+		REQUIRE_FALSE(agent.Call("play_game", { { "wait_for_tools", true } }).second);
+		REQUIRE(editor.DoesGameWaitForTools());
+	}
+
+	// The connection closes with the agent.
+	const auto deadline = std::chrono::steady_clock::now() + c_Patience;
+	while (endpoint.IsConnected() && std::chrono::steady_clock::now() < deadline)
+	{
+		editor.ServeAgents();
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+	}
+	REQUIRE_FALSE(endpoint.IsConnected());
+	CHECK(editor.GetGame() != nullptr);
+	CHECK_FALSE(editor.DoesGameWaitForTools());
+	CHECK_FALSE(editor.GetGame()->IsHeld());
 }
 
 TEST_CASE("The endpoint of the editor answers what an agent sent before it finished, and closes then", "[editor][automation][endpoint]")

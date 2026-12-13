@@ -31,6 +31,8 @@ namespace Strata {
 	///
 	/// The editor never waits for the agent: a message is handled once the answers before it
 	/// are sent, and an agent that takes nothing of what waits for it for StallTime is let go.
+	/// A game that waited for the tools of an agent that has gone plays on by itself (see
+	/// EditorLayer::SetGameWaitsForTools).
 	class AgentEndpoint
 	{
 	public:

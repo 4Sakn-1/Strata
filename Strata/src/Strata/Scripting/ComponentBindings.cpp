@@ -42,7 +42,7 @@ namespace Strata {
 
 			T& Get() const
 			{
-				return Require().GetComponent<T>();
+				return Require().template GetComponent<T>();
 			}
 		};
 

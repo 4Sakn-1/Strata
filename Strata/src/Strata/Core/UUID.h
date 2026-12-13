@@ -38,8 +38,6 @@ namespace Strata {
 
 namespace std {
 
-	template<typename T> struct hash;
-
 	template<>
 	struct hash<Strata::UUID>
 	{

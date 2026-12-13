@@ -3,6 +3,7 @@
 #include "Editor/Automation/EditorAutomation.h"
 #include "Editor/Automation/LocalChannel.h"
 #include "Editor/Automation/LocalListener.h"
+#include "Editor/EditorLayer.h"
 
 #include <Strata/Core/Application.h>
 #include <Strata/Core/Log.h>
@@ -193,6 +194,10 @@ namespace Strata {
 		m_Automation.reset();
 		m_Agent.reset();
 		ST_INFO("The agent disconnected from the editor");
+
+		// No tools come any more that would move the game on.
+		if (m_Editor.DoesGameWaitForTools())
+			m_Editor.SetGameWaitsForTools(false);
 	}
 
 }

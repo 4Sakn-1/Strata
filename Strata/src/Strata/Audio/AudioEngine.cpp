@@ -45,9 +45,9 @@ namespace Strata {
 
 			return Ref<void>(engine.release(), [](void* pointer)
 			{
-				ma_engine* engine = static_cast<ma_engine*>(pointer);
-				ma_engine_uninit(engine);
-				delete engine;
+				ma_engine* miniaudioEngine = static_cast<ma_engine*>(pointer);
+				ma_engine_uninit(miniaudioEngine);
+				delete miniaudioEngine;
 			});
 		}
 

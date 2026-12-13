@@ -19,6 +19,15 @@
 #include <utility>
 #include <vector>
 
+// pybind11 gives its types hidden visibility with GCC and Clang, and a type that holds one of
+// them must not be more visible than it: the types of the glue that hold Python objects are
+// hidden as well.
+#if defined(__GNUG__) && !defined(_WIN32)
+	#define ST_CORE_PYTHON_VISIBILITY __attribute__((visibility("hidden")))
+#else
+	#define ST_CORE_PYTHON_VISIBILITY
+#endif
+
 namespace Strata {
 
 	namespace py = pybind11;
@@ -45,7 +54,7 @@ namespace Strata {
 
 	/// What a script hears of a contact of its entity: strata.Contact. The entities are those
 	/// of the other side, or None for one that no longer exists.
-	struct ScriptContact
+	struct ST_CORE_PYTHON_VISIBILITY ScriptContact
 	{
 		/// The entity of the other collider, and that of its body.
 		py::object Collider;
@@ -57,7 +66,7 @@ namespace Strata {
 	};
 
 	/// Where a ray of strata.Scene.raycast hit: strata.RaycastHit.
-	struct ScriptRaycastHit
+	struct ST_CORE_PYTHON_VISIBILITY ScriptRaycastHit
 	{
 		/// The entity of the collider that was hit, and that of its body.
 		py::object Collider;
@@ -68,7 +77,7 @@ namespace Strata {
 	};
 
 	/// A script class, as LoadScriptClass found it.
-	struct ScriptClass
+	struct ST_CORE_PYTHON_VISIBILITY ScriptClass
 	{
 		py::object Class;
 		std::vector<ScriptField> Fields;

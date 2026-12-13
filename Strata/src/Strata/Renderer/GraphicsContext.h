@@ -14,6 +14,8 @@ namespace Strata {
 	struct GraphicsContextSpecification
 	{
 		/// Window to present to. Null creates a headless context that can only render off-screen.
+		/// A machine without Vulkan is an error for a context with a window, and only worth a
+		/// warning for a headless one, which applications can do without.
 		Window* TargetWindow = nullptr;
 		/// Synchronize presentation with the display refresh rate.
 		bool VSync = true;

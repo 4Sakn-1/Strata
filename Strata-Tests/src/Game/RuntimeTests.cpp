@@ -293,6 +293,34 @@ TEST_CASE("Games load nothing that does not come with them or with Windows", "[g
 }
 #endif
 
+TEST_CASE("Headless games play on machines without a Vulkan driver, which is worth a warning and no error", "[game][runtime]")
+{
+	const std::filesystem::path directory = CreateCleanDirectory("Runtime-Without-Vulkan");
+	const Ref<Project> project = CreateCountdownProject(directory / "Project", "Countdown");
+	const std::filesystem::path game = directory / "Game";
+	REQUIRE(GameExporter::Export(*project, { game }));
+	const std::filesystem::path executable = game / FileSystem::ToPath(GameExporter::GetExecutableName("Countdown"));
+
+	// The loader of Vulkan looks for drivers only in the files that these name, here one that
+	// is not there. Where there is no loader, as on macOS without the SDK, there is no driver
+	// either.
+	const ScopedEnvironmentValue driverFiles("VK_DRIVER_FILES", "strata-no-such-driver.json");
+	const ScopedEnvironmentValue icdFileNames("VK_ICD_FILENAMES", "strata-no-such-driver.json");
+
+	const std::filesystem::path log = directory / "Game.log";
+	const ProcessResult result = RunProcess(executable, { "--headless", "--fixed-timestep", "0.015625", "--frames", "100", "--log", FileSystem::ToString(log) });
+	REQUIRE(result.Started);
+	INFO("The game wrote:\n" << result.Output);
+	CHECK(result.ExitCode == 7);
+
+	const std::optional<std::string> text = FileSystem::ReadFileText(log);
+	REQUIRE(text);
+	CHECK_THAT(*text, ContainsSubstring("[warning] STRATA: 'Countdown' is running without a graphics device; nothing can be rendered."));
+	CHECK_THAT(*text, ContainsSubstring("[info] APP: 0 frames left after 0.015625"));
+	CHECK_THAT(*text, !ContainsSubstring("] [error] "));
+	CHECK_THAT(*text, !ContainsSubstring("] [critical] "));
+}
+
 TEST_CASE("Exported games play on their own until they end", "[game][runtime]")
 {
 	const std::filesystem::path directory = CreateCleanDirectory("Runtime-Exported");
