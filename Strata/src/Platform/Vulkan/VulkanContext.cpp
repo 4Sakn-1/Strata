@@ -645,9 +645,12 @@ namespace Strata {
 			return std::find(presentModes.begin(), presentModes.end(), mode) != presentModes.end();
 		};
 
-		// FIFO is always available and is what "vsync on" means.
+		// FIFO is always available and is what "vsync on" means. On Wayland it waits in every
+		// present for the compositor to ask for the next frame, which it never does for a window
+		// that is not shown: such a window, whose frames nobody sees, presents without vsync.
+		const bool hiddenOnWayland = glfwGetPlatform() == GLFW_PLATFORM_WAYLAND && glfwGetWindowAttrib(m_Window, GLFW_VISIBLE) == GLFW_FALSE;
 		VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
-		if (!m_VSync)
+		if (!m_VSync || hiddenOnWayland)
 		{
 			if (hasPresentMode(VK_PRESENT_MODE_MAILBOX_KHR))
 				presentMode = VK_PRESENT_MODE_MAILBOX_KHR;

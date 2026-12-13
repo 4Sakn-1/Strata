@@ -54,7 +54,8 @@ namespace Strata {
 		virtual uint32_t GetHeight() const = 0;
 
 		/// Whether presentation waits for the refresh of the display. A change takes effect when
-		/// the next frame begins.
+		/// the next frame begins. A window that is not shown does not wait on Wayland, whose
+		/// compositors never ask it for a frame.
 		virtual void SetVSync(bool enabled) = 0;
 		/// Whether presentation waits for the refresh of the display, as last set.
 		virtual bool IsVSync() const = 0;

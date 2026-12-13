@@ -919,7 +919,8 @@ TEST_CASE("A windowed application presents frames through a swap chain", "[core]
 		for (int i = 0; i < 3; i++)
 			application.RunFrame();
 
-		// Changing the presentation mode recreates the swap chain.
+		// Changing the presentation mode recreates the swap chain. Frames go on with vsync asked
+		// for, also on Wayland, where the compositor never asks a hidden window for a frame.
 		context.SetVSync(true);
 		CHECK(context.IsVSync());
 		for (int i = 0; i < 3; i++)
