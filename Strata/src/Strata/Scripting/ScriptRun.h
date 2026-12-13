@@ -23,7 +23,7 @@ namespace Strata {
 	/// The instances of the scripts of a running scene and what they hear of it, as
 	/// SceneScripts describes. A run that began while the script engine did not run does
 	/// nothing.
-	class ScriptRun
+	class ST_CORE_PYTHON_VISIBILITY ScriptRun
 	{
 	public:
 		/// The scripts of @p scene, which has to outlive the run. While the script engine runs,
@@ -96,7 +96,7 @@ namespace Strata {
 			Ended     // Had on_destroy, or needed none.
 		};
 
-		struct Instance
+		struct ST_CORE_PYTHON_VISIBILITY Instance
 		{
 			Entity Handle;
 			// What the ScriptComponent named when the instance was made.

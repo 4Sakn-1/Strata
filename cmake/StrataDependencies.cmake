@@ -103,6 +103,9 @@ strata_fetch(nvrhi
 	"https://github.com/NVIDIA-RTX/nvrhi/archive/648f745142a929a1a61c91799a3be1f6969bbcf8.tar.gz"
 	"acde87c5a72199eae1335df8c2e421c3ca59cebbf240dd86282274d0e758a9ce"
 )
+# The Vulkan backend uses the common code of nvrhi without saying so. Linkers that read
+# libraries once, in the order given, as that of GNU does, need to have it after the backend.
+target_link_libraries(nvrhi_vk PUBLIC nvrhi)
 
 # ---------------------------------------------------------------------------------------------
 # Box2D 3.2.0 - 2D physics

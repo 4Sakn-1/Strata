@@ -230,12 +230,15 @@ namespace {
 	}
 
 	// Whether a warning is one that the runtime gives about the machine it runs on, before a
-	// game starts: that it has no graphics device, or no layer that validates Vulkan, which
-	// builds for debugging ask for.
+	// game starts: that it has no Vulkan and so no graphics device, or no layer that validates
+	// Vulkan, which builds for debugging ask for.
 	bool IsAboutTheMachine(const std::string& warning)
 	{
 		return warning.ends_with("is running without a graphics device; nothing can be rendered.")
-			|| warning.starts_with("Vulkan validation was requested but");
+			|| warning.starts_with("Vulkan validation was requested but")
+			|| warning.starts_with("The Vulkan loader library could not be found.")
+			|| warning.starts_with("No Vulkan driver is installed.")
+			|| warning == "No Vulkan capable graphics device was found.";
 	}
 
 	// How many squares of two pixels by two two pictures of the same size differ in, by more

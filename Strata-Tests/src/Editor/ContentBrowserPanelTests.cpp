@@ -218,7 +218,9 @@ TEST_CASE("Components follow the files that the editor renames and moves", "[edi
 
 		// A file that does not refer to it is not written again.
 		CHECK(ReadTexture(*project, "Prefabs/Rock.stprefab", "Rock") == "Textures/Rock.png");
-		CHECK(std::filesystem::last_write_time(prefab) == written);
+		// Catch cannot print the times of libc++, which count in 128 bits.
+		const bool unchanged = std::filesystem::last_write_time(prefab) == written;
+		CHECK(unchanged);
 
 		// The asset directory is looked at again once for the rename and once for the files
 		// that are written again, however many they are.

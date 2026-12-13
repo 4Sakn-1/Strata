@@ -234,9 +234,9 @@ TEST_CASE("An asset pack holds thousands of files", "[asset][assetpack]")
 	const ScopedErrorCounter errors;
 	const std::filesystem::path directory = CreateCleanDirectory("AssetPack-Many");
 	const size_t fileCount = 5000;
-	const size_t groupCount = 50;
+	constexpr size_t groupCount = 50;
 
-	const auto pathOf = [groupCount](size_t index)
+	const auto pathOf = [](size_t index)
 	{
 		return "Files/Group" + std::to_string(index % groupCount) + "/File" + std::to_string(index) + ".txt";
 	};

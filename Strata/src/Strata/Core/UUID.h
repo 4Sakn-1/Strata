@@ -17,7 +17,6 @@ namespace Strata {
 		UUID();
 		/// Wraps an existing value, for example one read from a scene file.
 		UUID(uint64_t uuid);
-		UUID(const UUID&) = default;
 
 		/// The reserved "no object" identifier.
 		static UUID Null() { return UUID(0); }
