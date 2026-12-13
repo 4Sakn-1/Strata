@@ -10,8 +10,12 @@
 
 #include <pybind11/embed.h>
 
+#include <algorithm>
+#include <array>
 #include <map>
+#include <string_view>
 #include <thread>
+#include <vector>
 
 // Made by PYBIND11_MODULE in ScriptModule.cpp.
 extern "C" PyObject* PyInit_strata();
@@ -19,6 +23,14 @@ extern "C" PyObject* PyInit_strata();
 namespace Strata {
 
 	namespace {
+
+		// Modules that the Python of Linux and macOS has compiled into itself, which the build
+		// leaves out where they are files (StrataPythonRuntime.cmake): the internals of CPython
+		// that its tests use, and terminals. Games have the same standard library everywhere.
+		constexpr std::array<std::string_view, 4> c_LeftOutBuiltinModules = { "_testinternalcapi", "_xxtestfuzz", "_curses", "_curses_panel" };
+
+		// The table of the built-in modules of Python while it runs, without those.
+		std::vector<_inittab> s_BuiltinModules;
 
 		struct ScriptEngineData
 		{
@@ -284,6 +296,18 @@ namespace Strata {
 			ST_CORE_ERROR("Scripts cannot run: Python does not take the module strata");
 			return false;
 		}
+
+		// Python reads the table when it starts, and when it stops puts its own back without
+		// freeing this one. The table that is read from may be the last one of these.
+		std::vector<_inittab> modules;
+		for (const _inittab* entry = PyImport_Inittab; entry->name; entry++)
+		{
+			if (std::find(c_LeftOutBuiltinModules.begin(), c_LeftOutBuiltinModules.end(), entry->name) == c_LeftOutBuiltinModules.end())
+				modules.push_back(*entry);
+		}
+		modules.push_back({ nullptr, nullptr });
+		s_BuiltinModules = std::move(modules);
+		PyImport_Inittab = s_BuiltinModules.data();
 
 		PyPreConfig preconfig;
 		PyPreConfig_InitIsolatedConfig(&preconfig);

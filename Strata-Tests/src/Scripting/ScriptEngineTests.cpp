@@ -207,9 +207,14 @@ TEST_CASE("Scripts have the standard library that games use, and not the rest", 
 
 		# Tests, user interfaces, terminals, packaging and databases of dbm are left out.
 		left_out = ("test", "_testcapi", "_testinternalcapi", "tkinter", "_tkinter", "idlelib", "turtle", "turtledemo",
-			"_curses", "readline", "ensurepip", "venv", "pydoc_data", "_dbm", "_gdbm")
+			"_curses", "_curses_panel", "_xxtestfuzz", "readline", "ensurepip", "venv", "pydoc_data", "_dbm", "_gdbm")
 		for name in left_out:
 			assert importlib.util.find_spec(name) is None, name
+
+		# Also where Python has them compiled into itself, as on Linux and macOS.
+		import sys
+		assert not set(left_out) & set(sys.builtin_module_names), set(left_out) & set(sys.builtin_module_names)
+		assert "strata" in sys.builtin_module_names
 
 		# The package of tests that Python freezes into itself is left out as files.
 		spec = importlib.util.find_spec("__phello__")

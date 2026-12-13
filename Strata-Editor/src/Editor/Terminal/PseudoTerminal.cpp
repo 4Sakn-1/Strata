@@ -693,17 +693,23 @@ namespace Strata {
 		SetCloseOnExec(state->Master);
 		fcntl(state->Master, F_SETFL, fcntl(state->Master, F_GETFL) | O_NONBLOCK);
 
+		// The terminal is opened and sized as openpty does it, through the slave, which Darwin
+		// requires: it refuses the size on a master whose slave nobody has opened. The child
+		// takes this descriptor as its terminal.
 		const char* slaveName = ptsname(state->Master);
-		const std::string slave = slaveName ? slaveName : "";
+		const int slave = slaveName ? open(slaveName, O_RDWR | O_NOCTTY) : -1;
 		winsize size = {};
 		size.ws_col = (unsigned short)specification.Columns;
 		size.ws_row = (unsigned short)specification.Rows;
-		if (slave.empty() || ioctl(state->Master, TIOCSWINSZ, &size) != 0)
+		if (slave < 0 || ioctl(slave, TIOCSWINSZ, &size) != 0)
 		{
 			ST_ERROR("Could not start '{0}' on a terminal: {1}", description, DescribeError(errno));
+			if (slave >= 0)
+				close(slave);
 			CloseDescriptors(*state);
 			return nullptr;
 		}
+		SetCloseOnExec(slave);
 
 		// The child reports through the pipe why it could not start the program; the pipe
 		// closes without a word once the program runs.
@@ -711,6 +717,7 @@ namespace Strata {
 		if (pipe(state->Wake) != 0 || pipe(report) != 0)
 		{
 			ST_ERROR("Could not start '{0}' on a terminal: {1}", description, DescribeError(errno));
+			close(slave);
 			CloseDescriptors(*state);
 			return nullptr;
 		}
@@ -731,15 +738,17 @@ namespace Strata {
 				_exit(127);
 			};
 
-			// A session of its own, whose controlling terminal is the new one.
+			// A session of its own, whose controlling terminal is the new one, as login_tty
+			// makes it. The standard descriptors stay open for the program.
 			setsid();
-			const int terminal = open(slave.c_str(), O_RDWR);
-			if (terminal < 0 || ioctl(terminal, TIOCSCTTY, 0) != 0)
+			if (ioctl(slave, TIOCSCTTY, 0) != 0)
 				fail();
-			if (dup2(terminal, 0) < 0 || dup2(terminal, 1) < 0 || dup2(terminal, 2) < 0)
+			if (dup2(slave, 0) < 0 || dup2(slave, 1) < 0 || dup2(slave, 2) < 0)
 				fail();
-			if (terminal > 2)
-				close(terminal);
+			if (slave > 2)
+				close(slave);
+			for (int descriptor = 0; descriptor <= 2; descriptor++)
+				fcntl(descriptor, F_SETFD, 0);
 
 			// What the editor ignores or blocks, such as SIGPIPE, would stay so for the program.
 			struct sigaction action = {};
@@ -770,6 +779,7 @@ namespace Strata {
 		}
 
 		close(report[1]);
+		close(slave);
 		if (child < 0)
 		{
 			ST_ERROR("Could not start '{0}' on a terminal: {1}", description, DescribeError(errno));

@@ -54,6 +54,21 @@ namespace {
 		return pair;
 	}
 
+	// The next line that @p receiver gets from @p sender, which lets its connection take what
+	// waits in it meanwhile, as the endpoint and the bridge do between their reads: a line
+	// longer than the connection takes at once waits in the channel that sent it.
+	std::optional<std::string> ReceiveFrom(LocalChannel& sender, LocalChannel& receiver)
+	{
+		const auto deadline = std::chrono::steady_clock::now() + c_Patience;
+		while (std::chrono::steady_clock::now() < deadline)
+		{
+			sender.Flush(std::chrono::milliseconds(0));
+			if (std::optional<std::string> line = receiver.Receive(std::chrono::milliseconds(10)))
+				return line;
+		}
+		return std::nullopt;
+	}
+
 }
 
 TEST_CASE("Local channels carry lines both ways", "[automation][localchannel]")
@@ -71,8 +86,8 @@ TEST_CASE("Local channels carry lines both ways", "[automation][localchannel]")
 	const std::string longLine(3 * 1024 * 1024 + 17, 'x');
 	CHECK(pair.Server->Send(longLine));
 	CHECK(pair.Server->Send("after"));
-	CHECK(pair.Client->Receive(c_Patience) == longLine);
-	CHECK(pair.Client->Receive(c_Patience) == "after");
+	CHECK(ReceiveFrom(*pair.Server, *pair.Client) == longLine);
+	CHECK(ReceiveFrom(*pair.Server, *pair.Client) == "after");
 
 	// Empty lines carry nothing.
 	CHECK(pair.Client->Send(""));

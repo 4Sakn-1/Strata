@@ -207,11 +207,11 @@ TEST_CASE("FileSystem finds the directory where applications keep the files of t
 	// The XDG Base Directory Specification has the environment name the directory, when it
 	// names it with an absolute path.
 	{
-		const ScopedEnvironmentValue dataHome("XDG_DATA_HOME", "/srv/strata/data");
+		const Tests::ScopedEnvironmentValue dataHome("XDG_DATA_HOME", "/srv/strata/data");
 		CHECK(FileSystem::GetUserDataDirectory() == std::filesystem::path("/srv/strata/data"));
 	}
 	{
-		const ScopedEnvironmentValue dataHome("XDG_DATA_HOME", "relative/data");
+		const Tests::ScopedEnvironmentValue dataHome("XDG_DATA_HOME", "relative/data");
 		CHECK(FileSystem::GetUserDataDirectory() != std::filesystem::path("relative/data"));
 		CHECK(FileSystem::GetUserDataDirectory().is_absolute());
 	}
