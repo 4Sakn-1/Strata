@@ -120,7 +120,7 @@ namespace {
 				if Input.is_gamepad_button_pressed(GamepadButton.A, 1) and Input.is_gamepad_button_pressed(GamepadButton.DPAD_UP, 1):
 					self.held += 1
 				connected = "connected" if Input.is_gamepad_connected(1) else "none"
-				self.entity.name = f"{connected} {self.presses} {self.releases} {self.held}"
+				self.entity.name = f"{connected} {self.presses} {self.releases} {self.held}|{Input.gamepad_name(1)}"
 				transform = self.entity.transform
 				transform.position = (transform.position.x + Input.gamepad_axis(GamepadAxis.LEFT_X, 1), Input.gamepad_axis(GamepadAxis.RIGHT_TRIGGER, 1))
 
@@ -462,22 +462,23 @@ TEST_CASE("Agents give the game gamepads", "[editor][automation][game]")
 
 	// A gamepad is connected from the first frame to the last, with its buttons held down,
 	// the axes that are given where they are and the others at rest.
-	Json result = fixture.CallForJson("run_frames", ParseJson(R"json({ "frames": 2, "gamepads": [ { "gamepad": 1, "buttons": [ "A", "DPAD_UP" ], "axes": { "LEFT_X": -0.5 } } ] })json"));
+	// A stick pushed to its rim reports it whole, past the dead zone.
+	Json result = fixture.CallForJson("run_frames", ParseJson(R"json({ "frames": 2, "gamepads": [ { "gamepad": 1, "buttons": [ "A", "DPAD_UP" ], "axes": { "LEFT_X": -1 } } ] })json"));
 	CHECK(result.at("frames") == 2);
 	Json played = GetPlayed(fixture, ship);
-	CHECK(played.at("name") == "connected 1 0 2");
-	CHECK(played.at("components").at("Transform").at("Translation") == ParseJson("[-1, -1, 0]"));
+	CHECK(played.at("name") == "connected 1 0 2|Gamepad of a tool");
+	CHECK(played.at("components").at("Transform").at("Translation") == ParseJson("[-2, -1, 0]"));
 
 	// It is let go after the last frame, which the next frame tells, and is connected again
-	// while a call gives it, holding nothing down.
-	fixture.CallForJson("run_frames", ParseJson(R"json({ "gamepads": [ { "gamepad": 1, "axes": { "RIGHT_TRIGGER": 1 } } ] })json"));
+	// while a call gives it, holding nothing down, under the name that the call gives it.
+	fixture.CallForJson("run_frames", ParseJson(R"json({ "gamepads": [ { "gamepad": 1, "axes": { "RIGHT_TRIGGER": 1 }, "name": "Pad é" } ] })json"));
 	played = GetPlayed(fixture, ship);
-	CHECK(played.at("name") == "connected 1 1 2");
-	CHECK(played.at("components").at("Transform").at("Translation") == ParseJson("[-1, 1, 0]"));
+	CHECK(played.at("name") == "connected 1 1 2|Pad \xC3\xA9");
+	CHECK(played.at("components").at("Transform").at("Translation") == ParseJson("[-2, 1, 0]"));
 	fixture.CallForJson("run_frames");
 	played = GetPlayed(fixture, ship);
-	CHECK(played.at("name") == "none 1 1 2");
-	CHECK(played.at("components").at("Transform").at("Translation") == ParseJson("[-1, -1, 0]"));
+	CHECK(played.at("name") == "none 1 1 2|");
+	CHECK(played.at("components").at("Transform").at("Translation") == ParseJson("[-2, -1, 0]"));
 
 	// Every gamepad comes once, numbered and named as strata names them.
 	const uint64_t frameCount = fixture.GetApplication().GetFrameCount();
@@ -491,13 +492,16 @@ TEST_CASE("Agents give the game gamepads", "[editor][automation][game]")
 	CHECK(fixture.CallForError("run_frames", ParseJson(R"json({ "gamepads": [ { "axes": { "LEFT_Z": 0 } } ] })json"))
 		== "The arguments do not fit the tool 'run_frames': 'gamepads[0].axes.LEFT_Z' is unknown: 'gamepads[0].axes' takes LEFT_X, LEFT_Y, RIGHT_X, RIGHT_Y, LEFT_TRIGGER, RIGHT_TRIGGER.");
 	CHECK(fixture.CallForError("run_frames", ParseJson(R"json({ "gamepads": [ {}, {}, {}, {}, {} ] })json")) == "The arguments do not fit the tool 'run_frames': 'gamepads' can hold at most 4 items.");
+	Json longName = ParseJson(R"json({ "gamepads": [ {} ] })json");
+	longName["gamepads"][0]["name"] = std::string(GameTools::MaxTextLength + 1, 'n');
+	CHECK(fixture.CallForError("run_frames", longName) == "The arguments do not fit the tool 'run_frames': 'gamepads[0].name' can be at most 1000 bytes long.");
 	static_assert(Gamepad::MaxGamepads == 4);
 
 	// A paused game hears no gamepad either.
 	fixture.CallForJson("pause_game", ParseJson(R"json({ "paused": true })json"));
 	CHECK(fixture.CallForError("run_frames", ParseJson(R"json({ "gamepads": [ {} ] })json")) == "The game is paused and hears no input: pause_game with 'paused' false has it go on.");
 	CHECK(fixture.GetApplication().GetFrameCount() == frameCount);
-	CHECK(GetPlayed(fixture, ship).at("name") == "none 1 1 2");
+	CHECK(GetPlayed(fixture, ship).at("name") == "none 1 1 2|");
 }
 
 TEST_CASE("Frames stop when the game ends, which leaves its exit code", "[editor][automation][game]")

@@ -402,15 +402,26 @@ namespace Strata {
 
 	void GlfwWindow::PollGamepads()
 	{
+		std::vector<int> devices;
+		for (int joystick = GLFW_JOYSTICK_1; joystick <= GLFW_JOYSTICK_LAST; joystick++)
+		{
+			// Joysticks that GLFW has no gamepad mapping for take no number of a gamepad.
+			if (glfwJoystickIsGamepad(joystick))
+				devices.push_back(joystick);
+		}
+		m_GamepadSlots.Update(devices);
+
 		for (int gamepad = 0; gamepad < Gamepad::MaxGamepads; gamepad++)
 		{
-			const int joystick = GLFW_JOYSTICK_1 + gamepad;
+			const int joystick = m_GamepadSlots.GetDevice(gamepad);
 
 			GamepadState state;
 			GLFWgamepadstate glfwState;
-			if (glfwJoystickIsGamepad(joystick) && glfwGetGamepadState(joystick, &glfwState))
+			if (joystick != GamepadSlots::NoDevice && glfwGetGamepadState(joystick, &glfwState))
 			{
 				state.Connected = true;
+				if (const char* name = glfwGetGamepadName(joystick))
+					state.Name = name;
 				for (int button = 0; button < Gamepad::ButtonCount; button++)
 					state.Buttons[button] = glfwState.buttons[button] == GLFW_PRESS;
 				for (int axis = 0; axis < Gamepad::AxisCount; axis++)

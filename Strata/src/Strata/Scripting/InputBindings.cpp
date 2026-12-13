@@ -103,7 +103,12 @@ namespace Strata {
 		{
 			RequireScriptThread();
 			return Input::IsGamepadConnected(RequireGamepad(gamepad));
-		}, py::arg("gamepad") = 0, "Whether a gamepad, numbered from 0, is connected.");
+		}, py::arg("gamepad") = 0, "Whether a gamepad, numbered from 0, is connected. The first gamepad that connects is 0, the next the lowest number that is free, and a gamepad keeps its number while it stays connected.");
+		input.def_static("gamepad_name", [](int64_t gamepad)
+		{
+			RequireScriptThread();
+			return Input::GetGamepadName(RequireGamepad(gamepad));
+		}, py::arg("gamepad") = 0, "What the system calls a gamepad, such as the name of its model, while it is connected; an empty text otherwise.");
 		input.def_static("is_gamepad_button_pressed", [](int64_t button, int64_t gamepad)
 		{
 			const uint16_t code = RequireCode(button, InputNames::GetGamepadButtons(), "GamepadButton");
@@ -123,7 +128,8 @@ namespace Strata {
 		{
 			const uint16_t code = RequireCode(axis, InputNames::GetGamepadAxes(), "GamepadAxis");
 			return Input::GetGamepadAxis((GamepadAxisCode)code, RequireGamepad(gamepad));
-		}, py::arg("axis"), py::arg("gamepad") = 0, "Where an axis of a gamepad is; sticks report 0 inside their dead zone.");
+		}, py::arg("axis"), py::arg("gamepad") = 0, "Where an axis of a gamepad is. A stick reports 0 on both axes near its middle, within its dead zone, and beyond it how far it is towards its rim, from 0 without a jump and never further than 1 from the middle.");
+		input.attr("MAX_GAMEPADS") = Gamepad::MaxGamepads;
 	}
 
 }

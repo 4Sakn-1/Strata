@@ -27,6 +27,8 @@ namespace Strata {
 		static constexpr uint32_t MaxHeldInputs = 16;
 		/// The longest text that run_frames types, in bytes.
 		static constexpr uint32_t MaxTextLength = 1000;
+		/// What the game hears a gamepad of run_frames called when the call names none.
+		static constexpr std::string_view GivenGamepadName = "Gamepad of a tool";
 
 		/// What the tools give back about the game of @p editor, as get_editor_state does:
 		/// whether one plays, whether it is paused, the size of its picture once it is drawn,

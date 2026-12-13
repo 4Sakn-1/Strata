@@ -18,6 +18,8 @@ namespace Strata {
 	struct GamepadState
 	{
 		bool Connected = false;
+		/// What the system calls the gamepad, such as the name of its model, in UTF-8.
+		std::string Name;
 		std::array<bool, Gamepad::ButtonCount> Buttons = {};
 		/// Stick axes rest at 0; trigger axes rest at -1.
 		std::array<float, Gamepad::AxisCount> Axes = { 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, -1.0f };
@@ -64,13 +66,20 @@ namespace Strata {
 		/// Whether @p gamepad is connected, or held in place of its device (SetGamepadHeld). A
 		/// disabled Input reports it as well: it is no input.
 		static bool IsGamepadConnected(int gamepad = 0);
+		/// What the system calls @p gamepad, or what is held in its place, while it is
+		/// connected; empty otherwise. A disabled Input reports it as well, as it does the
+		/// connection.
+		static std::string GetGamepadName(int gamepad = 0);
 		/// True while @p button is held down on @p gamepad.
 		static bool IsGamepadButtonPressed(GamepadButtonCode button, int gamepad = 0);
 		/// True only during the frame in which @p button went down on @p gamepad.
 		static bool IsGamepadButtonJustPressed(GamepadButtonCode button, int gamepad = 0);
 		/// True only during the frame in which @p button was released on @p gamepad.
 		static bool IsGamepadButtonJustReleased(GamepadButtonCode button, int gamepad = 0);
-		/// Axis value in the range [-1, 1]. Values inside the dead zone are reported as 0 for sticks.
+		/// Axis value in the range [-1, 1]; triggers rest at -1. A stick reports 0 on both of its
+		/// axes while it is less than the dead zone away from its middle, and beyond that how far
+		/// it is between the dead zone and its rim, in its direction: it moves on from 0 without
+		/// a jump, and never further than 1 from its middle.
 		static float GetGamepadAxis(GamepadAxisCode axis, int gamepad = 0);
 
 		// -- Engine facing ------------------------------------------------------------------
@@ -133,7 +142,7 @@ namespace Strata {
 		/// Whether a disabled Input still reports what is held (SetHeldInputHeard).
 		static bool IsHeldInputHeard();
 
-		/// Stick dead zone applied by GetGamepadAxis.
+		/// How far from its middle a stick reports 0 (GetGamepadAxis), kept from 0 to 0.95.
 		static void SetGamepadDeadZone(float deadZone);
 	};
 

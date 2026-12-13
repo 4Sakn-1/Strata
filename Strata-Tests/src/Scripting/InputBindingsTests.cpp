@@ -62,10 +62,11 @@ TEST_CASE_METHOD(InputFixture, "Scripts read gamepads", "[scripting][bindings][i
 
 	GamepadState state;
 	state.Connected = true;
+	state.Name = "Pad \xC3\xA9";
 	state.Buttons[Gamepad::ButtonA] = true;
 	state.Buttons[Gamepad::ButtonDPadLeft] = true;
-	state.Axes[Gamepad::AxisLeftX] = 0.5f;
-	state.Axes[Gamepad::AxisLeftY] = 0.0625f;
+	state.Axes[Gamepad::AxisLeftX] = 1.0f;
+	state.Axes[Gamepad::AxisRightX] = 0.0625f;
 	state.Axes[Gamepad::AxisRightTrigger] = 0.25f;
 	Input::SetGamepadState(1, state);
 
@@ -77,8 +78,13 @@ TEST_CASE_METHOD(InputFixture, "Scripts read gamepads", "[scripting][bindings][i
 		assert Input.is_gamepad_button_pressed(GamepadButton.DPAD_LEFT, 1) and not Input.is_gamepad_button_pressed(GamepadButton.B, 1)
 		assert not Input.is_gamepad_button_pressed(GamepadButton.A) and not Input.is_gamepad_button_just_released(GamepadButton.A, 1)
 
-		# Sticks report nothing inside their dead zone; triggers rest at -1.
-		assert Input.gamepad_axis(GamepadAxis.LEFT_X, 1) == 0.5 and Input.gamepad_axis(GamepadAxis.LEFT_Y, 1) == 0
+		# Gamepads have names while they are connected, and there are MAX_GAMEPADS of them.
+		assert Input.gamepad_name(1) == "Pad \u00e9" and Input.gamepad_name() == "" and Input.gamepad_name(gamepad=3) == ""
+		assert Input.MAX_GAMEPADS == 4
+
+		# A stick at its rim reports it, one inside its dead zone nothing; triggers rest at -1.
+		assert Input.gamepad_axis(GamepadAxis.LEFT_X, 1) == 1 and Input.gamepad_axis(GamepadAxis.LEFT_Y, 1) == 0
+		assert Input.gamepad_axis(GamepadAxis.RIGHT_X, 1) == 0
 		assert Input.gamepad_axis(GamepadAxis.RIGHT_TRIGGER, 1) == 0.25 and Input.gamepad_axis(GamepadAxis.LEFT_TRIGGER, 1) == -1
 		assert Input.gamepad_axis(GamepadAxis.LEFT_X) == 0 and Input.gamepad_axis(GamepadAxis.RIGHT_TRIGGER) == -1
 	)py"));
@@ -124,6 +130,7 @@ TEST_CASE_METHOD(InputFixture, "Scripts name keys, buttons and axes with the enu
 		check_raises(ValueError, "15 is not one of strata.GamepadButton", Input.is_gamepad_button_pressed, 15)
 		check_raises(ValueError, "6 is not one of strata.GamepadAxis", Input.gamepad_axis, 6)
 		check_raises(ValueError, "gamepads are numbered from 0 to 3, not 4", Input.is_gamepad_connected, 4)
+		check_raises(ValueError, "gamepads are numbered from 0 to 3, not 4", Input.gamepad_name, 4)
 		check_raises(ValueError, "gamepads are numbered from 0 to 3, not -1", Input.gamepad_axis, GamepadAxis.LEFT_X, -1)
 		check_raises(ValueError, "gamepads are numbered from 0 to 3, not 9", Input.is_gamepad_button_just_pressed, GamepadButton.A, 9)
 		check_raises(TypeError, None, Input.is_key_pressed, "W")

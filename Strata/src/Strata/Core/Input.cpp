@@ -225,6 +225,13 @@ namespace Strata {
 		return IsValidGamepad(gamepad) && GetReportedGamepad(gamepad).Connected;
 	}
 
+	std::string Input::GetGamepadName(int gamepad)
+	{
+		if (!IsGamepadConnected(gamepad))
+			return std::string();
+		return GetReportedGamepad(gamepad).Name;
+	}
+
 	bool Input::IsGamepadButtonPressed(GamepadButtonCode button, int gamepad)
 	{
 		if (!IsValidGamepad(gamepad) || button >= Gamepad::ButtonCount)
@@ -262,11 +269,21 @@ namespace Strata {
 		if (!state || !state->Connected)
 			return isTrigger ? -1.0f : 0.0f;
 
-		const float value = glm::clamp(state->Axes[axis], -1.0f, 1.0f);
-		if (!isTrigger && glm::abs(value) < s_Data.GamepadDeadZone)
+		if (isTrigger)
+			return glm::clamp(state->Axes[axis], -1.0f, 1.0f);
+
+		// The dead zone is a circle around the middle of the stick, and the stick reports how far
+		// it is from there to the rim, which keeps its direction.
+		const bool isX = axis == Gamepad::AxisLeftX || axis == Gamepad::AxisRightX;
+		const GamepadAxisCode first = isX ? axis : (GamepadAxisCode)(axis - 1);
+		const glm::vec2 stick(state->Axes[first], state->Axes[first + 1]);
+		const float distance = glm::length(stick);
+		if (!(distance >= s_Data.GamepadDeadZone) || distance == 0.0f)
 			return 0.0f;
 
-		return value;
+		const float reach = glm::min((distance - s_Data.GamepadDeadZone) / (1.0f - s_Data.GamepadDeadZone), 1.0f);
+		const float value = (isX ? stick.x : stick.y) / distance * reach;
+		return glm::clamp(value, -1.0f, 1.0f);
 	}
 
 	void Input::OnEvent(Event& e)

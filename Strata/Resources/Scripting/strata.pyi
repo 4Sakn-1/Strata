@@ -1179,6 +1179,7 @@ class GamepadAxis(enum.IntEnum):
 @final
 class Input:
     """The keyboard, the mouse and the gamepads as they are in the current frame. "Just" pressed or released holds for the one frame in which it happened."""
+    MAX_GAMEPADS: ClassVar[int]
     @staticmethod
     def is_key_pressed(key: Key | int) -> bool:
         """Whether a key is held down."""
@@ -1211,7 +1212,10 @@ class Input:
         """The text typed in this frame."""
     @staticmethod
     def is_gamepad_connected(gamepad: int = 0) -> bool:
-        """Whether a gamepad, numbered from 0, is connected."""
+        """Whether a gamepad, numbered from 0, is connected. The first gamepad that connects is 0, the next the lowest number that is free, and a gamepad keeps its number while it stays connected."""
+    @staticmethod
+    def gamepad_name(gamepad: int = 0) -> str:
+        """What the system calls a gamepad, such as the name of its model, while it is connected; an empty text otherwise."""
     @staticmethod
     def is_gamepad_button_pressed(button: GamepadButton | int, gamepad: int = 0) -> bool:
         """Whether a button of a gamepad is held down."""
@@ -1223,7 +1227,7 @@ class Input:
         """Whether a button of a gamepad was released in this frame."""
     @staticmethod
     def gamepad_axis(axis: GamepadAxis | int, gamepad: int = 0) -> float:
-        """Where an axis of a gamepad is; sticks report 0 inside their dead zone."""
+        """Where an axis of a gamepad is. A stick reports 0 on both axes near its middle, within its dead zone, and beyond it how far it is towards its rim, from 0 without a jump and never further than 1 from the middle."""
 
 
 @final

@@ -769,8 +769,9 @@ TEST_CASE_METHOD(InputFixture, "The feature project shows the input that it is g
 	Send<MouseScrolledEvent>(0.0f, -1.0f);
 	GamepadState gamepad;
 	gamepad.Connected = true;
+	gamepad.Name = "Feature pad";
 	gamepad.Buttons[Gamepad::ButtonA] = true;
-	gamepad.Axes[Gamepad::AxisLeftX] = 0.5f;
+	gamepad.Axes[Gamepad::AxisLeftX] = 1.0f;
 	gamepad.Axes[Gamepad::AxisRightTrigger] = 1.0f;
 	Input::SetGamepadState(0, gamepad);
 	lines = PlayFrameOfInput(game);
@@ -779,7 +780,7 @@ TEST_CASE_METHOD(InputFixture, "The feature project shows the input that it is g
 	CHECK(lines[1] == "Mouse: 120, 45.5 | moved: 0, 0 | scrolled: 0, -1");
 	CHECK(lines[2] == "Buttons: RIGHT | down: RIGHT | up: -");
 	CHECK(lines[3] == "Typed: Sé");
-	CHECK(lines[4] == "Gamepad: A | down: A | up: - | LEFT_X 0.5 RIGHT_TRIGGER 1");
+	CHECK(lines[4] == "Gamepad: A | down: A | up: - | LEFT_X 1 RIGHT_TRIGGER 1 | Feature pad");
 
 	// They are held, and the mouse moves on.
 	Send<MouseMovedEvent>(100.0f, 50.0f);
@@ -789,7 +790,7 @@ TEST_CASE_METHOD(InputFixture, "The feature project shows the input that it is g
 	CHECK(lines[1] == "Mouse: 100, 50 | moved: -20, 4.5 | scrolled: 0, 0");
 	CHECK(lines[2] == "Buttons: RIGHT | down: - | up: -");
 	CHECK(lines[3] == "Typed: Sé");
-	CHECK(lines[4] == "Gamepad: A | down: - | up: - | LEFT_X 0.5 RIGHT_TRIGGER 1");
+	CHECK(lines[4] == "Gamepad: A | down: - | up: - | LEFT_X 1 RIGHT_TRIGGER 1 | Feature pad");
 
 	// And they are let go: the sticks of the gamepad rest in the middle, and its triggers at
 	// the end.
@@ -801,7 +802,7 @@ TEST_CASE_METHOD(InputFixture, "The feature project shows the input that it is g
 	CHECK(lines[0] == "Keys: SPACE | down: - | up: A");
 	CHECK(lines[1] == "Mouse: 100, 50 | moved: 0, 0 | scrolled: 0, 0");
 	CHECK(lines[2] == "Buttons: - | down: - | up: RIGHT");
-	CHECK(lines[4] == "Gamepad: - | down: - | up: A | -");
+	CHECK(lines[4] == "Gamepad: - | down: - | up: A | - | -");
 }
 
 TEST_CASE("The scene of the feature project is drawn as its picture shows it", "[features][renderer]")

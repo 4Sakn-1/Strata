@@ -33,8 +33,10 @@ class InputCheck(Check):
 
         # The first gamepad is the one that is asked about unless another is named.
         assert Input.is_gamepad_connected() == Input.is_gamepad_connected(0)
-        for gamepad in range(4):
+        for gamepad in range(Input.MAX_GAMEPADS):
             connected = Input.is_gamepad_connected(gamepad)
+            name = Input.gamepad_name(gamepad)
+            assert isinstance(name, str) and (connected or name == "")
             for button in GamepadButton:
                 pressed = Input.is_gamepad_button_pressed(button, gamepad)
                 assert isinstance(pressed, bool) and (connected or not pressed)
@@ -51,6 +53,7 @@ class InputCheck(Check):
         assert raises(ValueError, Input.gamepad_axis, 99)
         assert raises(ValueError, Input.is_gamepad_connected, -1)
         assert raises(ValueError, Input.gamepad_axis, GamepadAxis.LEFT_X, 1000)
+        assert raises(ValueError, Input.gamepad_name, Input.MAX_GAMEPADS)
         assert raises(TypeError, Input.is_key_pressed, "A")
 
         # The game starts with the normal cursor and keeps the one it asks for. It gives the
@@ -104,4 +107,4 @@ class InputReadout(Script):
         axes = [f"{axis.name} {Input.gamepad_axis(axis):g}" for axis in GamepadAxis
             if Input.gamepad_axis(axis) != (-1 if axis in triggers else 0)]
         return (f"Gamepad: {' '.join(held) or '-'} | down: {' '.join(down) or '-'} | up: {' '.join(up) or '-'}"
-            f" | {' '.join(axes) or '-'}")
+            f" | {' '.join(axes) or '-'} | {Input.gamepad_name() or '-'}")

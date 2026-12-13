@@ -9,6 +9,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <limits>
+
 using namespace Strata;
 using namespace Strata::Tests;
 using Catch::Matchers::WithinAbs;
@@ -333,22 +335,28 @@ TEST_CASE_METHOD(InputFixture, "Input tracks gamepads", "[core][input]")
 	// Triggers rest at -1, also when no gamepad is connected.
 	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftTrigger) == -1.0f);
 
+	CHECK(Input::GetGamepadName(0).empty());
+
 	GamepadState state;
 	state.Connected = true;
+	state.Name = "Pad \xC3\xA9";
 	state.Buttons[Gamepad::ButtonA] = true;
-	state.Axes[Gamepad::AxisLeftX] = 0.75f;
-	state.Axes[Gamepad::AxisLeftY] = 0.05f;       // inside the dead zone
+	state.Axes[Gamepad::AxisLeftX] = 1.0f;
 	state.Axes[Gamepad::AxisRightTrigger] = 0.02f; // triggers have no dead zone
 	state.Axes[Gamepad::AxisRightX] = 3.0f;        // out-of-range values are clamped
 	Input::SetGamepadState(0, state);
 
 	CHECK(Input::IsGamepadConnected(0));
+	CHECK(Input::GetGamepadName(0) == "Pad \xC3\xA9");
 	CHECK_FALSE(Input::IsGamepadConnected(1));
+	CHECK(Input::GetGamepadName(1).empty());
+	CHECK(Input::GetGamepadName(-1).empty());
+	CHECK(Input::GetGamepadName(Gamepad::MaxGamepads).empty());
 	CHECK(Input::IsGamepadButtonPressed(Gamepad::ButtonA));
 	CHECK(Input::IsGamepadButtonJustPressed(Gamepad::ButtonA));
 	CHECK_FALSE(Input::IsGamepadButtonPressed(Gamepad::ButtonB));
 	CHECK_FALSE(Input::IsGamepadButtonPressed(Gamepad::ButtonA, 1));
-	CHECK_THAT(Input::GetGamepadAxis(Gamepad::AxisLeftX), WithinAbs(0.75f, 1e-6f));
+	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftX) == 1.0f);
 	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftY) == 0.0f);
 	CHECK_THAT(Input::GetGamepadAxis(Gamepad::AxisRightTrigger), WithinAbs(0.02f, 1e-6f));
 	CHECK(Input::GetGamepadAxis(Gamepad::AxisRightX) == 1.0f);
@@ -370,20 +378,75 @@ TEST_CASE_METHOD(InputFixture, "Input tracks gamepads", "[core][input]")
 	Input::TransitionFrame();
 	Input::SetGamepadState(0, GamepadState());
 	CHECK_FALSE(Input::IsGamepadConnected(0));
+	CHECK(Input::GetGamepadName(0).empty());
 	CHECK_FALSE(Input::IsGamepadButtonPressed(Gamepad::ButtonX));
 	CHECK(Input::IsGamepadButtonJustReleased(Gamepad::ButtonX));
-
-	// The dead zone is configurable.
-	state = GamepadState();
-	state.Connected = true;
-	state.Axes[Gamepad::AxisLeftY] = 0.05f;
-	Input::SetGamepadState(0, state);
-	Input::SetGamepadDeadZone(0.01f);
-	CHECK_THAT(Input::GetGamepadAxis(Gamepad::AxisLeftY), WithinAbs(0.05f, 1e-6f));
 
 	// Invalid gamepad indices are ignored.
 	Input::SetGamepadState(-1, state);
 	Input::SetGamepadState(Gamepad::MaxGamepads, state);
+}
+
+TEST_CASE_METHOD(InputFixture, "Sticks report how far they are beyond their dead zone, in their direction", "[core][input]")
+{
+	// A stick at (x, y) is d = |(x, y)| from its middle. Inside the dead zone z it reports 0 on
+	// both axes; beyond it, (x, y) / d * min((d - z) / (1 - z), 1).
+	constexpr float z = Gamepad::DefaultDeadZone;
+	GamepadState state;
+	state.Connected = true;
+	const auto stick = [&](float x, float y)
+	{
+		state.Axes[Gamepad::AxisLeftX] = x;
+		state.Axes[Gamepad::AxisLeftY] = y;
+		Input::SetGamepadState(0, state);
+		return glm::vec2(Input::GetGamepadAxis(Gamepad::AxisLeftX), Input::GetGamepadAxis(Gamepad::AxisLeftY));
+	};
+
+	// Within the circle of the dead zone, also diagonally where each axis alone is short of it.
+	CHECK(stick(0.1f, 0.1f) == glm::vec2(0.0f));
+	CHECK(stick(0.0f, -0.149f) == glm::vec2(0.0f));
+
+	// Just beyond it the stick moves on from 0, not from the dead zone.
+	glm::vec2 value = stick(0.16f, 0.0f);
+	CHECK_THAT(value.x, WithinAbs((0.16f - z) / (1.0f - z), 1e-6f));
+	CHECK(value.y == 0.0f);
+
+	// Halfway out, (0.3, 0.4) is 0.5 from the middle: it keeps its direction (0.6, 0.8).
+	value = stick(0.3f, 0.4f);
+	const float reach = (0.5f - z) / (1.0f - z);
+	CHECK_THAT(value.x, WithinAbs(0.6f * reach, 1e-6f));
+	CHECK_THAT(value.y, WithinAbs(0.8f * reach, 1e-6f));
+
+	// At the rim it reports where it is; beyond the rim, as a square gate lets sticks go in
+	// the corners, it reports no more than 1 from the middle.
+	value = stick(0.6f, -0.8f);
+	CHECK_THAT(value.x, WithinAbs(0.6f, 1e-6f));
+	CHECK_THAT(value.y, WithinAbs(-0.8f, 1e-6f));
+	value = stick(1.0f, 1.0f);
+	CHECK_THAT(value.x, WithinAbs(0.70710678f, 1e-6f));
+	CHECK_THAT(value.y, WithinAbs(0.70710678f, 1e-6f));
+	CHECK(stick(-1.0f, 0.0f) == glm::vec2(-1.0f, 0.0f));
+
+	// Values that are not numbers report the middle.
+	CHECK(stick(std::numeric_limits<float>::quiet_NaN(), 0.5f) == glm::vec2(0.0f));
+
+	// The other stick goes its own way.
+	stick(1.0f, 0.0f);
+	state.Axes[Gamepad::AxisRightX] = 0.0f;
+	state.Axes[Gamepad::AxisRightY] = 0.1f;
+	Input::SetGamepadState(0, state);
+	CHECK(Input::GetGamepadAxis(Gamepad::AxisRightY) == 0.0f);
+	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftX) == 1.0f);
+
+	// The dead zone can change, and is kept from 0 to 0.95.
+	Input::SetGamepadDeadZone(0.01f);
+	value = stick(0.05f, 0.0f);
+	CHECK_THAT(value.x, WithinAbs((0.05f - 0.01f) / (1.0f - 0.01f), 1e-6f));
+	Input::SetGamepadDeadZone(0.0f);
+	CHECK_THAT(stick(0.05f, 0.0f).x, WithinAbs(0.05f, 1e-6f));
+	Input::SetGamepadDeadZone(2.0f);
+	CHECK(stick(0.94f, 0.0f) == glm::vec2(0.0f));
+	CHECK_THAT(stick(0.975f, 0.0f).x, WithinAbs((0.975f - 0.95f) / (1.0f - 0.95f), 1e-4f));
 }
 
 TEST_CASE_METHOD(InputFixture, "Input reports what is held in place of a gamepad", "[core][input]")
@@ -399,7 +462,7 @@ TEST_CASE_METHOD(InputFixture, "Input reports what is held in place of a gamepad
 	GamepadState held;
 	held.Connected = true;
 	held.Buttons[Gamepad::ButtonB] = true;
-	held.Axes[Gamepad::AxisLeftX] = -0.5f;
+	held.Axes[Gamepad::AxisLeftX] = -1.0f;
 	held.Axes[Gamepad::AxisRightTrigger] = 1.0f;
 	Input::SetGamepadHeld(0, held);
 	CHECK(Input::IsGamepadConnected(0));
@@ -407,7 +470,7 @@ TEST_CASE_METHOD(InputFixture, "Input reports what is held in place of a gamepad
 	CHECK(Input::IsGamepadButtonJustPressed(Gamepad::ButtonB));
 	CHECK_FALSE(Input::IsGamepadButtonPressed(Gamepad::ButtonA));
 	CHECK(Input::IsGamepadButtonJustReleased(Gamepad::ButtonA));
-	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftX) == -0.5f);
+	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftX) == -1.0f);
 	CHECK(Input::GetGamepadAxis(Gamepad::AxisRightTrigger) == 1.0f);
 	Input::TransitionFrame();
 
@@ -417,7 +480,7 @@ TEST_CASE_METHOD(InputFixture, "Input reports what is held in place of a gamepad
 	Input::SetGamepadState(0, device);
 	CHECK_FALSE(Input::IsGamepadButtonPressed(Gamepad::ButtonX));
 	CHECK_FALSE(Input::IsGamepadButtonJustPressed(Gamepad::ButtonX));
-	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftX) == -0.5f);
+	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftX) == -1.0f);
 
 	// Another state that is held moves the buttons as a device does.
 	held.Buttons[Gamepad::ButtonB] = false;
@@ -470,7 +533,7 @@ TEST_CASE_METHOD(InputFixture, "Input can report the gamepads that are held whil
 	GamepadState held;
 	held.Connected = true;
 	held.Buttons[Gamepad::ButtonB] = true;
-	held.Axes[Gamepad::AxisLeftX] = 0.5f;
+	held.Axes[Gamepad::AxisLeftX] = 1.0f;
 
 	// Disabled, Input reports the buttons and the axes of no gamepad, what is held included.
 	// Whether gamepads are connected is no input, and is reported all the same.
@@ -486,7 +549,7 @@ TEST_CASE_METHOD(InputFixture, "Input can report the gamepads that are held whil
 	Input::SetHeldInputHeard(true);
 	CHECK(Input::IsGamepadButtonPressed(Gamepad::ButtonB));
 	CHECK(Input::IsGamepadButtonJustPressed(Gamepad::ButtonB));
-	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftX) == 0.5f);
+	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftX) == 1.0f);
 	CHECK(Input::GetGamepadAxis(Gamepad::AxisLeftTrigger) == -1.0f);
 	CHECK_FALSE(Input::IsGamepadButtonPressed(Gamepad::ButtonA, 1));
 	CHECK_FALSE(Input::IsGamepadButtonJustPressed(Gamepad::ButtonA, 1));

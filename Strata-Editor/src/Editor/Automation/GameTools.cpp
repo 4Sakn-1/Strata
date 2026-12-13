@@ -93,6 +93,7 @@ namespace Strata {
 				}
 
 				result.State.Connected = true;
+				result.State.Name = gamepad.value("name", std::string(GameTools::GivenGamepadName));
 				if (const Json* buttons = JsonUtils::Find(gamepad, "buttons"))
 				{
 					for (const Json& button : *buttons)
@@ -287,13 +288,18 @@ namespace Strata {
 			axes["additionalProperties"] = false;
 			axes["description"] = fmt::format("Where axes are, by their names in strata.GamepadAxis, from -1 to 1: sticks with y positive "
 				"downwards, and triggers from -1, released, to 1. The others rest: sticks at 0 and triggers at -1. The game reads a stick "
-				"closer to 0 than {0}, its dead zone, as 0.", Gamepad::DefaultDeadZone);
+				"closer to its middle than {0}, its dead zone, as 0, and one further out as how far it is from there to its rim.", Gamepad::DefaultDeadZone);
 
 			Json gamepad;
 			gamepad["type"] = "object";
 			gamepad["properties"]["gamepad"] = std::move(number);
 			gamepad["properties"]["buttons"] = GetHeldSchema(std::move(button), "The buttons held down, by their names in strata.GamepadButton, such as 'A' or 'DPAD_UP'.");
 			gamepad["properties"]["axes"] = std::move(axes);
+			Json name;
+			name["type"] = "string";
+			name["maxLength"] = GameTools::MaxTextLength;
+			name["description"] = fmt::format("What the game hears the gamepad called (strata.Input.gamepad_name): '{0}' without it.", GameTools::GivenGamepadName);
+			gamepad["properties"]["name"] = std::move(name);
 			gamepad["additionalProperties"] = false;
 
 			Json schema;

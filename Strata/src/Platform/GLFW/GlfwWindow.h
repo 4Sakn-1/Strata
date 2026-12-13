@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Strata/Core/GamepadSlots.h"
 #include "Strata/Core/Window.h"
 
 #include <array>
@@ -70,6 +71,7 @@ namespace Strata {
 		};
 
 		WindowData m_Data;
+		GamepadSlots m_GamepadSlots;
 	};
 
 }
