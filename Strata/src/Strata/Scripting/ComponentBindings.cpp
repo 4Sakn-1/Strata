@@ -343,6 +343,8 @@ namespace Strata {
 				"The depth above which nothing is shown; set_clip changes it.");
 			camera.def_property_readonly("aspect_ratio", [](const CameraProxy& proxy) { return proxy.Get().Camera.GetAspectRatio(); },
 				"The width of what the camera shows divided by its height, which the viewport sets.");
+			camera.def_property_readonly("viewport_size", [](const CameraProxy& proxy) { return glm::vec2(proxy.Get().Camera.GetViewportSize()); },
+				"The size of the view of the game in pixels, as of the last time it was drawn through the camera: 1280 by 720 before then.");
 			camera.def("set_clip", [](const CameraProxy& proxy, float nearClip, float farClip)
 			{
 				if (!std::isfinite(nearClip) || !std::isfinite(farClip) || !(nearClip < farClip))
@@ -350,6 +352,20 @@ namespace Strata {
 
 				proxy.Get().Camera.SetClip(nearClip, farClip);
 			}, py::arg("near"), py::arg("far"), "Sets the depths between which the camera shows things.");
+			camera.def("viewport_to_world", [](const CameraProxy& proxy, const glm::vec2& point)
+			{
+				RequireFinite(point, "point");
+				const Entity entity = proxy.Require();
+				return entity.GetComponent<CameraComponent>().Camera.ViewportToWorld(entity.GetWorldTransform(), point);
+			}, py::arg("point"),
+				"The point of the world that the camera shows at a point of the view of the game, given in pixels from its top left corner as Input.mouse_position gives them, in a view of viewport_size.");
+			camera.def("world_to_viewport", [](const CameraProxy& proxy, const glm::vec2& point)
+			{
+				RequireFinite(point, "point");
+				const Entity entity = proxy.Require();
+				return entity.GetComponent<CameraComponent>().Camera.WorldToViewport(entity.GetWorldTransform(), point);
+			}, py::arg("point"),
+				"The point of the view of the game, in pixels from its top left corner, at which the camera shows a point of the world, in a view of viewport_size.");
 
 			auto light = BindComponent<Light2DComponent>(module, "Lights the lit sprites and circles around the entity.");
 			Property(light, "type", &Light2DComponent::Type, "Whether the light is a point, a spot or a directional light.");

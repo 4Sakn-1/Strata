@@ -39,8 +39,9 @@ jobs:
           sudo apt-get install --yes xorg-dev libwayland-dev libxkbcommon-dev mesa-vulkan-drivers libvulkan1 vulkan-validationlayers xvfb
 
       # Generators with one configuration take it here, the others when they build and test.
+      # Warnings are errors with every compiler, as they are by default with MSVC.
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.configuration }}
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} -DSTRATA_WARNINGS_AS_ERRORS=ON
 
       - name: Build
         run: cmake --build build --config ${{ matrix.configuration }} --parallel 4

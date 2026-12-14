@@ -122,9 +122,9 @@ namespace Strata::Tests {
 		for (const NoticeComponent& component : listed)
 		{
 			INFO("The component is " << component.Name << " " << component.Version);
-			const auto notice = std::find_if(named.begin(), named.end(), [&](const NoticeComponent& notice)
+			const auto notice = std::find_if(named.begin(), named.end(), [&](const NoticeComponent& candidate)
 			{
-				return IsComponentNamed(notice.Name, component.Name) && notice.Version == component.Version;
+				return IsComponentNamed(candidate.Name, component.Name) && candidate.Version == component.Version;
 			});
 			CHECK(notice != named.end());
 		}

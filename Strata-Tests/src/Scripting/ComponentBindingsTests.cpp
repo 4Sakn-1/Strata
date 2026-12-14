@@ -301,7 +301,7 @@ TEST_CASE("Scripts change cameras and lights", "[scripting][bindings][components
 	CHECK(RunPython(R"py(
 		import math
 		import strata
-		from strata import Camera, Light2D, LightType, Vec3, Vec4
+		from strata import Camera, Light2D, LightType, Vec2, Vec3, Vec4
 		from strata_tests import check_raises
 
 		scene, = strata.scenes()
@@ -310,6 +310,36 @@ TEST_CASE("Scripts change cameras and lights", "[scripting][bindings][components
 		camera = entity.get_component(Camera)
 		assert camera.primary and camera.orthographic_size == 10 and (camera.near_clip, camera.far_clip) == (-1000, 1000)
 		assert math.isclose(camera.aspect_ratio, 16 / 9, rel_tol=1e-7)
+
+		# Nothing has been drawn through the camera: its view is 1280 by 720 pixels, of which 72
+		# make a unit of the ten it shows. It sees from where its entity is in the world, below
+		# a rig, turned a quarter to the left: the right of its view is up the world.
+		def is_at(point, expected):
+			return abs(point.x - expected[0]) < 1e-4 and abs(point.y - expected[1]) < 1e-4
+
+		assert camera.viewport_size == Vec2(1280, 720)
+		check_raises(AttributeError, None, setattr, camera, "viewport_size", (640, 360))
+		rig = scene.create_entity("Rig")
+		rig.transform.position = (10, 0, 0)
+		entity.set_parent(rig, keep_world_transform=False)
+		entity.transform.position = (3, -2, 0)
+		entity.transform.rotation = math.pi / 2
+		assert is_at(camera.viewport_to_world((640, 360)), (13, -2))
+		assert is_at(camera.viewport_to_world(Vec2(712, 360)), (13, -1))
+		assert is_at(camera.viewport_to_world([0, 0]), (8, -2 - 640 / 72))
+		assert is_at(camera.world_to_viewport((13, -1)), (712, 360))
+		assert is_at(camera.world_to_viewport((13 + 5, -2)), (640, 360 + 5 * 72))
+		check_raises(TypeError, None, camera.viewport_to_world, "middle")
+		check_raises(TypeError, None, camera.world_to_viewport, (1, 2, 3))
+		check_raises(ValueError, "point has to be made of finite numbers, not Vec2(nan, 0)", camera.viewport_to_world, (float("nan"), 0))
+		check_raises(ValueError, "point has to be made of finite numbers, not Vec2(0, inf)", camera.world_to_viewport, (0, float("inf")))
+		other = scene.create_entity("Other")
+		lens = other.add_component(Camera)
+		other.remove_component(Camera)
+		check_raises(RuntimeError, "the entity 'Other' no longer has a Camera", lens.viewport_to_world, (0, 0))
+		check_raises(RuntimeError, "the entity 'Other' no longer has a Camera", lens.world_to_viewport, (0, 0))
+		check_raises(RuntimeError, "the entity 'Other' no longer has a Camera", getattr, lens, "viewport_size")
+
 		camera.primary = False
 		camera.background_color = Vec4(0, 0, 0.5, 1)
 		camera.orthographic_size = 7.5

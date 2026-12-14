@@ -666,8 +666,15 @@ class Camera:
     @property
     def aspect_ratio(self) -> float:
         """The width of what the camera shows divided by its height, which the viewport sets."""
+    @property
+    def viewport_size(self) -> Vec2:
+        """The size of the view of the game in pixels, as of the last time it was drawn through the camera: 1280 by 720 before then."""
     def set_clip(self, near: float, far: float) -> None:
         """Sets the depths between which the camera shows things."""
+    def viewport_to_world(self, point: _Vec2Like) -> Vec2:
+        """The point of the world that the camera shows at a point of the view of the game, given in pixels from its top left corner as Input.mouse_position gives them, in a view of viewport_size."""
+    def world_to_viewport(self, point: _Vec2Like) -> Vec2:
+        """The point of the view of the game, in pixels from its top left corner, at which the camera shows a point of the world, in a view of viewport_size."""
 
 
 @final

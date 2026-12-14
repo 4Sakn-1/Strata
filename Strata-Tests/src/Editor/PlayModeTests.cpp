@@ -22,7 +22,10 @@
 #include <Strata/Scene/Entity.h>
 #include <Strata/Scene/Scene.h>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+
+#include <glm/glm.hpp>
 
 #include <string>
 #include <string_view>
@@ -35,7 +38,8 @@ namespace {
 
 	// The mover moves a unit to the right in every update, and another one in every update
 	// in which A is held. The pointer goes where the mouse is, and grows a unit wider for
-	// every click. The quitters end the game as it starts, or in its first update.
+	// every click; the aimer goes to the point of the world under the mouse. The quitters
+	// end the game as it starts, or in its first update.
 	constexpr std::string_view c_Script = R"py(
 		import strata
 		from strata import Input, Key, MouseButton, Script
@@ -58,6 +62,12 @@ namespace {
 				mouse = Input.mouse_position()
 				self.entity.transform.position = (mouse.x, mouse.y)
 				self.entity.transform.scale = (1 + self.clicks, 1)
+
+		class Aimer(Script):
+			def on_update(self, timestep):
+				camera = self.scene.primary_camera.get_component(strata.Camera)
+				point = camera.viewport_to_world(Input.mouse_position())
+				self.entity.transform.position = (point.x, point.y)
 
 		class Quitter(Script):
 			def on_create(self):
@@ -409,7 +419,8 @@ TEST_CASE("The game reads the mouse at pixels of its picture, and only clicks on
 
 	fixture.MoveMouse(corner + glm::vec2(10.0f, 20.0f));
 	fixture.RunFrames();
-	const TransformComponent& pointer = FindPlayedShip(editor).GetComponent<TransformComponent>();
+	const Entity playedShip = FindPlayedShip(editor);
+	const TransformComponent& pointer = playedShip.GetComponent<TransformComponent>();
 	CHECK(pointer.Translation == glm::vec3(10.0f, 20.0f, 0.0f));
 	fixture.Click(corner + glm::vec2(30.0f, 40.0f));
 	CHECK(pointer.Translation == glm::vec3(30.0f, 40.0f, 0.0f));
@@ -425,6 +436,44 @@ TEST_CASE("The game reads the mouse at pixels of its picture, and only clicks on
 	editor.StopGame();
 	fixture.MoveMouse(glm::vec2(50.0f, 60.0f));
 	CHECK(Input::GetMousePosition() == glm::vec2(50.0f, 60.0f));
+}
+
+TEST_CASE("The game finds the point of its world under the mouse", "[editor][play]")
+{
+	EditorFixture fixture(EditorSpecification{ CreatePlayProject("Editor-Play-Aim", "Aimer")->GetProjectFile() });
+	fixture.RunFrames(2);
+	EditorLayer& editor = fixture.GetEditor();
+
+	// A camera that shows eight units of height from (5, 3), turned a quarter to the left.
+	const Entity camera = fixture.GetScene().GetScene()->CreateEntity("Camera");
+	camera.AddComponent<CameraComponent>().Camera.SetOrthographicSize(8.0f);
+	TransformComponent& cameraTransform = camera.GetComponent<TransformComponent>();
+	cameraTransform.Translation = { 5.0f, 3.0f, 0.0f };
+	cameraTransform.Rotation = glm::radians(90.0f);
+	REQUIRE(editor.PlayGame());
+	fixture.RunFrames(2);
+
+	// The picture of the game is as large as its window, and the camera takes on its shape.
+	const GamePanel& panel = editor.GetGamePanel();
+	REQUIRE(panel.GetFramebuffer());
+	const glm::vec2 corner = panel.GetViewMin();
+	const glm::vec2 size((float)panel.GetFramebuffer()->GetWidth(), (float)panel.GetFramebuffer()->GetHeight());
+	REQUIRE(size.y > 0.0f);
+
+	// Over the middle of the picture, the aimer goes where the camera is.
+	fixture.MoveMouse(corner + size * 0.5f);
+	fixture.RunFrames();
+	const Entity aimer = FindPlayedShip(editor);
+	const TransformComponent& transform = aimer.GetComponent<TransformComponent>();
+	CHECK(transform.Translation.x == Catch::Approx(5.0f).margin(1e-3));
+	CHECK(transform.Translation.y == Catch::Approx(3.0f).margin(1e-3));
+
+	// A quarter of the height of the picture to the right is two units up the world, as the
+	// camera is turned.
+	fixture.MoveMouse(corner + size * 0.5f + glm::vec2(size.y * 0.25f, 0.0f));
+	fixture.RunFrames();
+	CHECK(transform.Translation.x == Catch::Approx(5.0f).margin(1e-3));
+	CHECK(transform.Translation.y == Catch::Approx(5.0f).margin(1e-3));
 }
 
 TEST_CASE("The game hides the cursor of the editor only over its picture", "[editor][play]")
@@ -483,7 +532,8 @@ TEST_CASE("The game locks the cursor of the editor until Escape, and again from 
 	fixture.RunFrames(2);
 	REQUIRE(editor.GetGamePanel().HasFocus());
 	const GamePanel& panel = editor.GetGamePanel();
-	const TransformComponent& ship = FindPlayedShip(editor).GetComponent<TransformComponent>();
+	const Entity playedShip = FindPlayedShip(editor);
+	const TransformComponent& ship = playedShip.GetComponent<TransformComponent>();
 	CHECK(panel.GetCursorMode() == CursorMode::Locked);
 
 	// A locked cursor is nowhere: the game hears a click wherever the mouse would be.
@@ -528,7 +578,8 @@ TEST_CASE("Tools give the game input whatever has the focus", "[editor][play]")
 	MouseButtonPressedEvent press(Mouse::ButtonLeft);
 	Input::OnEvent(press);
 	fixture.RunFrames();
-	const TransformComponent& pointer = FindPlayedShip(editor).GetComponent<TransformComponent>();
+	const Entity playedShip = FindPlayedShip(editor);
+	const TransformComponent& pointer = playedShip.GetComponent<TransformComponent>();
 	CHECK(pointer.Translation == glm::vec3(10.0f, 20.0f, 0.0f));
 	CHECK(pointer.Scale.x == 2.0f);
 	MouseButtonReleasedEvent release(Mouse::ButtonLeft);

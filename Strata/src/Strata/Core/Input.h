@@ -19,7 +19,7 @@ namespace Strata {
 	{
 		bool Connected = false;
 		/// What the system calls the gamepad, such as the name of its model, in UTF-8.
-		std::string Name;
+		std::string Name = {};
 		std::array<bool, Gamepad::ButtonCount> Buttons = {};
 		/// Stick axes rest at 0; trigger axes rest at -1.
 		std::array<float, Gamepad::AxisCount> Axes = { 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, -1.0f };

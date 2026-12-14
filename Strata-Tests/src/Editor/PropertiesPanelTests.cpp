@@ -417,7 +417,8 @@ TEST_CASE("The properties choose the collision layers of colliders", "[editor][p
 	EditorFixture fixture({}, c_EditorSize);
 	OpenProject(fixture, CreateProject("Editor-Properties-Layers", FillShipScene));
 	Select(fixture, "Ship");
-	const BoxCollider2DComponent& box = fixture.FindEntity("Ship").GetComponent<BoxCollider2DComponent>();
+	const Entity ship = fixture.FindEntity("Ship");
+	const BoxCollider2DComponent& box = ship.GetComponent<BoxCollider2DComponent>();
 
 	// The buttons say which layers are chosen.
 	CHECK(fixture.FindItem("Layer 0##Collision Layers", c_Window));

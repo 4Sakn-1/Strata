@@ -20,6 +20,9 @@ namespace Strata {
 		/// camera it draws through. A size without area, such as that of a minimized window,
 		/// changes nothing.
 		void SetViewportSize(uint32_t width, uint32_t height);
+		/// The size in pixels of the target that the view was last fitted to: 1280 by 720
+		/// before then.
+		const glm::uvec2& GetViewportSize() const { return m_ViewportSize; }
 
 		/// Height of the view in world units. It has to be greater than zero.
 		float GetOrthographicSize() const { return m_OrthographicSize; }
@@ -39,10 +42,21 @@ namespace Strata {
 		/// of the caller and change nothing.
 		void SetClip(float nearClip, float farClip);
 
-		/// Width of the view divided by its height.
-		float GetAspectRatio() const { return m_AspectRatio; }
+		/// Width of the view divided by its height, which is the shape of the viewport.
+		float GetAspectRatio() const { return (float)m_ViewportSize.x / (float)m_ViewportSize.y; }
 
-		/// Cameras are equal when their settings are: the shape of the target they were last
+		/// The point of the world that the camera shows at a point of its viewport, given in
+		/// pixels from the top-left corner with Y going down, as Input::GetMousePosition gives
+		/// the cursor over the picture of a game. @p cameraTransform is the world transform of
+		/// the entity of the camera, of which only where it is and how it is turned count, as
+		/// for drawing (SceneRenderer::GetViewMatrix). Points outside of the viewport give the
+		/// points of the world that lie as far outside of the view.
+		glm::vec2 ViewportToWorld(const glm::mat4& cameraTransform, const glm::vec2& point) const;
+		/// The point of the viewport, in pixels from its top-left corner, at which the camera
+		/// shows a point of the world: the reverse of ViewportToWorld.
+		glm::vec2 WorldToViewport(const glm::mat4& cameraTransform, const glm::vec2& point) const;
+
+		/// Cameras are equal when their settings are: the size of the target they were last
 		/// fitted to does not count, as it is not theirs to keep.
 		bool operator==(const SceneCamera& other) const
 		{
@@ -54,7 +68,7 @@ namespace Strata {
 		float m_OrthographicSize = 10.0f;
 		float m_NearClip = -1000.0f;
 		float m_FarClip = 1000.0f;
-		float m_AspectRatio = 16.0f / 9.0f;
+		glm::uvec2 m_ViewportSize = { 1280, 720 };
 	};
 
 }

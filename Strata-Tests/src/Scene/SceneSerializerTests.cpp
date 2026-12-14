@@ -582,7 +582,8 @@ TEST_CASE("Numbers of a scene are saved exactly", "[scene][serializer]")
 		const Ref<Scene> loaded = ReadScene(SceneSerializer::Serialize(scene));
 		REQUIRE(loaded);
 
-		const TransformComponent& result = loaded->FindEntity(entity.GetUUID()).GetComponent<TransformComponent>();
+		const Entity loadedEntity = loaded->FindEntity(entity.GetUUID());
+		const TransformComponent& result = loadedEntity.GetComponent<TransformComponent>();
 		CHECK(result.Translation == transform.Translation);
 		CHECK(result.Rotation == 0.0f);
 		CHECK(std::signbit(result.Rotation));
@@ -603,7 +604,8 @@ TEST_CASE("Numbers of a scene are saved exactly", "[scene][serializer]")
 		const Ref<Scene> loaded = ReadScene(text);
 		REQUIRE(loaded);
 
-		const TransformComponent& result = loaded->FindEntity(entity.GetUUID()).GetComponent<TransformComponent>();
+		const Entity loadedEntity = loaded->FindEntity(entity.GetUUID());
+		const TransformComponent& result = loadedEntity.GetComponent<TransformComponent>();
 		CHECK(result.Translation == transform.Translation);
 		CHECK(result.Rotation == 0.0f);
 		CHECK(result.Scale == glm::vec2(1.0f, 1.0f));

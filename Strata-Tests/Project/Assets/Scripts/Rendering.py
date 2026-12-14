@@ -136,6 +136,13 @@ class RenderingCheck(Check):
         # The shape of what the camera shows is that of the picture, which the viewport
         # gives it: scripts only read it.
         assert camera.aspect_ratio > 0 and raises(AttributeError, setattr, camera, "aspect_ratio", 1)
+        # So is its size in pixels. The middle of the view of the game is where the camera is.
+        size = camera.viewport_size
+        assert size.x > 0 and close(size.x / size.y, camera.aspect_ratio)
+        assert raises(AttributeError, setattr, camera, "viewport_size", (1, 1))
+        middle = camera.viewport_to_world(size / 2)
+        assert close(middle, self.camera.transform.world_position.xy)
+        assert close(camera.world_to_viewport(middle), size / 2, 1e-2)
 
         # Another camera, which is not primary, changes nothing about that.
         entity = self.scene.create_entity("Camera")
@@ -143,6 +150,16 @@ class RenderingCheck(Check):
         camera.primary = False
         assert not camera.primary and self.scene.primary_camera == self.camera
         assert close(camera.background_color, (0.1, 0.1, 0.1, 1)) and (camera.near_clip, camera.far_clip) == (-1000, 1000)
+        # Nothing has been drawn through it, so its view is 1280 by 720 pixels, 72 to a unit
+        # of the ten units it shows. Turned a quarter to the left, the right of its view is up.
+        entity.transform.position = (3, -2, 0)
+        entity.transform.rotation = math.pi / 2
+        assert camera.viewport_size == Vec2(1280, 720)
+        assert close(camera.viewport_to_world((640, 360)), (3, -2))
+        assert close(camera.viewport_to_world((712, 360)), (3, -1))
+        assert close(camera.world_to_viewport((3, -1)), (712, 360), 1e-2)
+        assert raises(ValueError, camera.viewport_to_world, (math.nan, 0))
+        assert raises(TypeError, camera.world_to_viewport, "middle")
         camera.background_color = (0, 0.25, 0.5, 1)
         camera.orthographic_size = 4
         camera.set_clip(-5, 20)

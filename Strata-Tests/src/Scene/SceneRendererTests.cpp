@@ -292,6 +292,7 @@ TEST_CASE_METHOD(GraphicsFixture, "The camera of a scene takes the shape of what
 	const Image wide = target->ReadPixels();
 	REQUIRE(wide.SavePNG(GetOutputDirectory() / "images" / "SceneRenderer-Wide.png"));
 
+	CHECK(camera.GetComponent<CameraComponent>().Camera.GetViewportSize() == glm::uvec2(128, 64));
 	CHECK(camera.GetComponent<CameraComponent>().Camera.GetAspectRatio() == 2.0f);
 	CHECK_PIXEL(wide, -56.0f, 0.0f, 255, 0, 0, 255);
 	CHECK_PIXEL(wide, -59.5f, 0.0f, 255, 0, 0, 255);
@@ -305,11 +306,76 @@ TEST_CASE_METHOD(GraphicsFixture, "The camera of a scene takes the shape of what
 	const Image narrow = target->ReadPixels();
 	REQUIRE(narrow.SavePNG(GetOutputDirectory() / "images" / "SceneRenderer-Narrow.png"));
 
+	CHECK(camera.GetComponent<CameraComponent>().Camera.GetViewportSize() == glm::uvec2(32, 64));
 	CHECK(camera.GetComponent<CameraComponent>().Camera.GetAspectRatio() == 0.5f);
 	CHECK_PIXEL(narrow, 8.0f, -8.0f, 0, 0, 255, 255);
 	CHECK_PIXEL(narrow, 11.5f, -11.5f, 0, 0, 255, 255);
 	CHECK_PIXEL(narrow, 12.5f, -8.0f, 0, 0, 0, 255);
 	CHECK(CountPixelsOtherThan(narrow, { 0, 0, 0, 255 }) == 64);
+}
+
+TEST_CASE_METHOD(GraphicsFixture, "Cameras say where in what they draw into they show the points of the world", "[scene][scenerenderer]")
+{
+	FramebufferSpecification specification;
+	specification.Width = 96;
+	specification.Height = 48;
+	specification.DebugName = "SceneRendererTarget";
+	const Ref<Framebuffer> target = Framebuffer::Create(specification);
+	REQUIRE(target);
+
+	// Sixteen units high in 48 pixels: three pixels to a unit. The camera stands below a rig
+	// that moves and turns it, and is moved itself.
+	Scene scene;
+	const Entity camera = CreateCamera(scene);
+	SceneCamera& sceneCamera = camera.GetComponent<CameraComponent>().Camera;
+	sceneCamera.SetOrthographicSize(16.0f);
+	const Entity rig = scene.CreateEntity("Rig");
+	TransformComponent& rigTransform = rig.GetComponent<TransformComponent>();
+	rigTransform.Translation = { 5.0f, -3.0f, 0.0f };
+	rigTransform.Rotation = glm::radians(30.0f);
+	camera.SetParent(rig, false);
+	camera.GetComponent<TransformComponent>().Translation = { 1.0f, 2.0f, 0.0f };
+
+	struct Mark
+	{
+		glm::vec2 Position;
+		glm::ivec4 Color;
+	};
+	const Mark marks[] = { { { 2.0f, 1.0f }, { 255, 0, 0, 255 } }, { { 10.0f, -3.0f }, { 0, 255, 0, 255 } } };
+	CreateSprite(scene, "Red", glm::vec3(marks[0].Position, 0.0f), { 2.0f, 2.0f }, c_Red);
+	CreateSprite(scene, "Green", glm::vec3(marks[1].Position, 0.0f), { 2.0f, 2.0f }, c_Green);
+
+	REQUIRE(SceneRenderer::Render(scene, target));
+	const Image image = target->ReadPixels();
+	REQUIRE(image.SavePNG(GetOutputDirectory() / "images" / "SceneRenderer-ViewportPoints.png"));
+	CHECK(sceneCamera.GetViewportSize() == glm::uvec2(96, 48));
+
+	const glm::mat4 transform = camera.GetWorldTransform();
+	const auto colorAt = [&image](const glm::vec2& pixel)
+	{
+		REQUIRE(pixel.x >= 0.0f);
+		REQUIRE(pixel.y >= 0.0f);
+		REQUIRE(pixel.x < (float)image.GetWidth());
+		REQUIRE(pixel.y < (float)image.GetHeight());
+		return glm::ivec4(image.GetPixel((uint32_t)pixel.x, (uint32_t)pixel.y));
+	};
+
+	for (const Mark& mark : marks)
+	{
+		INFO("Sprite at (" << mark.Position.x << ", " << mark.Position.y << ")");
+
+		// The pixel where the camera says the middle of a sprite is shows the sprite, and the
+		// middle of that pixel is within half of its diagonal of the middle of the sprite.
+		const glm::vec2 pixel = sceneCamera.WorldToViewport(transform, mark.Position);
+		INFO("Seen at pixel (" << pixel.x << ", " << pixel.y << ")");
+		CHECK(ColorsMatch(colorAt(pixel), mark.Color));
+		const glm::vec2 seen = sceneCamera.ViewportToWorld(transform, glm::floor(pixel) + 0.5f);
+		CHECK(glm::distance(seen, mark.Position) <= std::sqrt(0.5f) / 3.0f + 1e-4f);
+
+		// Two and a half units away in the world, beyond its corners, is the background.
+		CHECK(ColorsMatch(colorAt(sceneCamera.WorldToViewport(transform, mark.Position + glm::vec2(0.0f, 2.5f))), { 0, 0, 0, 255 }));
+		CHECK(ColorsMatch(colorAt(sceneCamera.WorldToViewport(transform, mark.Position + glm::vec2(-2.5f, 0.0f))), { 0, 0, 0, 255 }));
+	}
 }
 
 TEST_CASE_METHOD(GraphicsFixture, "Entities are drawn where the hierarchy puts them", "[scene][scenerenderer]")
