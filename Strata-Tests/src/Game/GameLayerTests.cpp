@@ -3,6 +3,8 @@
 #include "Scripting/ScriptTestUtils.h"
 
 #include <Strata/Core/Application.h>
+#include <Strata/Core/Input.h>
+#include <Strata/Events/KeyEvent.h>
 #include <Strata/Game/Game.h>
 #include <Strata/Game/GameLayer.h>
 #include <Strata/Project/Project.h>
@@ -57,6 +59,10 @@ namespace {
 				self.frames += 1
 				if self.frames == 2:
 					strata.set_cursor_mode(strata.CursorMode.LOCKED)
+
+		class Filler(Script):
+			def on_update(self, timestep):
+				strata.set_fullscreen(True)
 	)";
 
 	// An application without a window, a GPU and sound, which ends after at most 100 frames
@@ -147,6 +153,100 @@ TEST_CASE("Game layers give the window the cursor of the game while it runs", "[
 		application.PopLayer(layer);
 		delete layer;
 		CHECK(window.GetCursorMode() == CursorMode::Normal);
+	}
+	CHECK(errors.GetErrorCount() == 0);
+}
+
+TEST_CASE("Players switch the game to the screen and back with F11 or Alt+Enter", "[game][gamelayer]")
+{
+	const ScopedAssetDirectory assets("GameLayer-FullscreenKeys");
+	const ScopedErrorCounter errors;
+	Application application(GetSpecification());
+	GameLayer* layer = new GameLayer(LoadScene(assets, "Hider"));
+	application.PushLayer(layer);
+	const Game& game = layer->GetGame();
+	REQUIRE_FALSE(game.IsFullscreen());
+
+	// The layer handles the presses that switch, and Input sees them all the same.
+	const auto press = [&](KeyCode key, bool repeat = false)
+	{
+		KeyPressedEvent event(key, repeat);
+		application.OnEvent(event);
+		return event.Handled;
+	};
+	const auto release = [&](KeyCode key)
+	{
+		KeyReleasedEvent event(key);
+		application.OnEvent(event);
+	};
+	CHECK(press(Key::F11));
+	CHECK(game.IsFullscreen());
+	CHECK(Input::IsKeyPressed(Key::F11));
+	release(Key::F11);
+
+	// The system repeats a key that is held, which switches nothing.
+	CHECK_FALSE(press(Key::F11, true));
+	CHECK(game.IsFullscreen());
+	release(Key::F11);
+
+	// Enter switches with Alt alone, either of them, and so does the Enter of the keypad.
+	CHECK_FALSE(press(Key::Enter));
+	CHECK(game.IsFullscreen());
+	release(Key::Enter);
+	press(Key::LeftAlt);
+	CHECK(press(Key::Enter));
+	CHECK_FALSE(game.IsFullscreen());
+	release(Key::Enter);
+	release(Key::LeftAlt);
+	press(Key::RightAlt);
+	CHECK(press(Key::KPEnter));
+	CHECK(game.IsFullscreen());
+	release(Key::KPEnter);
+	release(Key::RightAlt);
+
+	// Other keys go on to the layers below.
+	CHECK_FALSE(press(Key::F10));
+	release(Key::F10);
+	CHECK(game.IsFullscreen());
+	CHECK(errors.GetErrorCount() == 0);
+}
+
+TEST_CASE("Game layers have the window fill the screen as the game asks", "[game][gamelayer][window]")
+{
+	// A window that fills the screen shows itself, hidden or not, and covers the screen of
+	// whoever runs the tests: it is only tried where a display has to be, as on CI.
+	if (PlatformUtils::GetEnvironment("STRATA_REQUIRE_DISPLAY").empty())
+		SKIP("Windows fill the screen only where STRATA_REQUIRE_DISPLAY is set");
+
+	const ScopedAssetDirectory assets("GameLayer-Fullscreen");
+	const ScopedErrorCounter errors;
+	{
+		ApplicationSpecification specification = GetSpecification();
+		specification.Headless = false;
+		specification.WindowVisible = false;
+		specification.WindowWidth = 320;
+		specification.WindowHeight = 200;
+		Application application(specification);
+		REQUIRE(application.HasWindow());
+		Window& window = application.GetWindow();
+
+		// The game plays in a window until it has asked for the screen in its first update.
+		GameLayer* layer = new GameLayer(LoadScene(assets, "Filler"));
+		application.PushLayer(layer);
+		CHECK_FALSE(window.IsFullscreen());
+		application.RunFrame(Timestep(1.0f / 64.0f));
+		CHECK(window.IsFullscreen());
+
+		// F11 gives the game its window back at once. The game asks for the screen again in
+		// every update, which the window follows.
+		KeyPressedEvent press(Key::F11);
+		application.OnEvent(press);
+		CHECK_FALSE(window.IsFullscreen());
+		KeyReleasedEvent release(Key::F11);
+		application.OnEvent(release);
+		application.RunFrame(Timestep(1.0f / 64.0f));
+		CHECK(window.IsFullscreen());
+		window.SetFullscreen(false);
 	}
 	CHECK(errors.GetErrorCount() == 0);
 }

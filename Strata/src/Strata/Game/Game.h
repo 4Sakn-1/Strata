@@ -22,6 +22,10 @@ namespace Strata {
 	/// it changes to included: settings that change meanwhile, as the editor changes them
 	/// while it plays a game, wait for the next start. GameLayer plays a game in the window
 	/// of the application.
+	///
+	/// Before it starts or loads a scene, the game has the asset source look for files that
+	/// came or went since it last looked, so that scenes and scripts that other programs
+	/// wrote meanwhile, such as an agent that makes the game, are found.
 	class Game
 	{
 	public:
@@ -50,8 +54,9 @@ namespace Strata {
 		bool IsRunning() const { return m_Running; }
 
 		/// Moves the scene on by @p timestep (see Scene::OnUpdateRuntime). Then the scene that
-		/// LoadScene asked for takes its place. Does nothing once the game has ended, and while
-		/// it is paused.
+		/// LoadScene asked for takes its place and is moved on by @p timestep as well, so that
+		/// every scene is updated before it is drawn; what it asks for meanwhile waits for the
+		/// next update. Does nothing once the game has ended, and while it is paused.
 		void OnUpdate(Timestep timestep);
 
 		/// Pauses the game, as the editor does: OnUpdate leaves the scene as it is and its
@@ -103,6 +108,13 @@ namespace Strata {
 		/// How the game would have the cursor behave: CursorMode::Normal when it starts, until
 		/// SetCursorMode changes it.
 		CursorMode GetCursorMode() const { return m_CursorMode; }
+		/// Has the game fill the screen or play in a window, as scripts ask with
+		/// strata.set_fullscreen and players with F11 or Alt+Enter. GameLayer gives it to the
+		/// window of the application; the editor keeps the game in its window Game.
+		void SetFullscreen(bool fullscreen) { m_Fullscreen = fullscreen; }
+		/// Whether the game would fill the screen: when it starts, as the setting Fullscreen of
+		/// the active project says, or not without a project, until SetFullscreen changes it.
+		bool IsFullscreen() const { return m_Fullscreen; }
 
 		/// The scene that is played. Null when the game does not run.
 		const Ref<Scene>& GetScene() const { return m_Scene; }
@@ -123,6 +135,9 @@ namespace Strata {
 
 		/// The game that runs, or null.
 		static Game* GetRunning() { return s_Running; }
+		/// A number that no other start of a game in this process had, for what lives as
+		/// long as one run of a game, such as strata.game_data. 0 before the first start.
+		uint64_t GetRunID() const { return m_RunID; }
 	private:
 		bool Begin(const Ref<Scene>& scene);
 		void Update(Timestep timestep);
@@ -139,10 +154,13 @@ namespace Strata {
 		bool m_Held = false;
 		int m_ExitCode = 0;
 		CursorMode m_CursorMode = CursorMode::Normal;
+		bool m_Fullscreen = false;
+		uint64_t m_RunID = 0;
 		// The settings that every scene of the game runs with.
 		PhysicsSettings m_Physics;
 	private:
 		static Game* s_Running;
+		static uint64_t s_RunCount;
 	};
 
 }

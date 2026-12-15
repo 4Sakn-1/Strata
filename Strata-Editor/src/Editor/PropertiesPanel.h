@@ -26,6 +26,11 @@ namespace Strata {
 		/// Draws the window while @p open is true; its close button sets it to false.
 		void OnImGuiRender(EditorScene& scene, bool& open);
 
+		/// Draws the name, the activity and the components of @p entity as the window does, in
+		/// fields that are disabled and show copies, which nothing changes: for the scene of a
+		/// game that plays (PlayingScenePanel). Of a script it shows the file and the class.
+		static void DrawReadOnly(Entity entity);
+
 		/// Forgets the fields of the scripts that it has read, so that they are read again
 		/// when they are shown next. Called once the scripts have been reloaded.
 		void ForgetScriptFields() { m_ScriptFields.clear(); }

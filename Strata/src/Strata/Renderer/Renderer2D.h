@@ -97,6 +97,7 @@ namespace Strata {
 		/// Extra space between lines, in em.
 		float LineSpacing = 0.0f;
 		TextAlignment Alignment = TextAlignment::Left;
+		TextVerticalAlignment VerticalAlignment = TextVerticalAlignment::Center;
 	};
 
 	/// Batched renderer for 2D primitives: sprites, quads, circles, lines and text.

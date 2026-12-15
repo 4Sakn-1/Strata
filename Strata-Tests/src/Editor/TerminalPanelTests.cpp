@@ -375,6 +375,8 @@ TEST_CASE("The wheel goes through the lines of the terminal that scrolled off, a
 	fixture.RunFrames();
 	CHECK(GetTopLine(fixture) == screen.GetFirstRowLine());
 	// Every answer has come once the program has written all of them, and nothing comes after.
+	// The line break after the last one can come after its text, and move the lines once more.
+	const std::string answer = "reported " + std::to_string(screen.GetColumns()) + "x" + std::to_string(screen.GetRows());
 	const auto countAnswers = [&terminal]
 	{
 		const std::string text = GetText(terminal);
@@ -386,7 +388,12 @@ TEST_CASE("The wheel goes through the lines of the terminal that scrolled off, a
 	const size_t answersBefore = countAnswers();
 	for (int i = 0; i < 20; i++)
 		REQUIRE(terminal.GetProgram()->Write("\rsize\r"));
-	REQUIRE(RunUntil(fixture, [&] { return countAnswers() >= answersBefore + 20; }));
+	REQUIRE(RunUntil(fixture, [&]
+	{
+		const std::optional<uint64_t> last = FindLine(terminal, answer);
+		const TerminalPosition cursor = screen.GetCursor();
+		return countAnswers() >= answersBefore + 20 && last && cursor.Line > *last && cursor.Column == 0;
+	}));
 	fixture.RunFrames(2);
 	CHECK(GetTopLine(fixture) == screen.GetFirstRowLine());
 }

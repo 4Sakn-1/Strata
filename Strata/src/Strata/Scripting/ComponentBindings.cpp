@@ -316,6 +316,7 @@ namespace Strata {
 			Property(text, "kerning", &TextComponent::Kerning, "Extra space between characters, in units of the font size.");
 			Property(text, "line_spacing", &TextComponent::LineSpacing, "Extra space between lines, in units of the font size.");
 			Property(text, "alignment", &TextComponent::Alignment, "How lines line up with the position of the entity.");
+			Property(text, "vertical_alignment", &TextComponent::VerticalAlignment, "Where the block of lines is: below the position of the entity, centered on it or above it.");
 			Property(text, "visible", &TextComponent::Visible, "Whether the text is drawn.");
 			IntegerProperty(text, "sorting_layer", &TextComponent::SortingLayer, "Layers with higher numbers are drawn over those with lower ones.");
 			IntegerProperty(text, "order_in_layer", &TextComponent::OrderInLayer, "Within a layer, higher numbers are drawn over lower ones.");
@@ -540,6 +541,11 @@ namespace Strata {
 			.value("LEFT", TextAlignment::Left, "Lines start at the position.")
 			.value("CENTER", TextAlignment::Center, "Lines are centered on the position.")
 			.value("RIGHT", TextAlignment::Right, "Lines end at the position.")
+			.finalize();
+		py::native_enum<TextVerticalAlignment>(module, "TextVerticalAlignment", "enum.Enum", "Where the block of lines of a text is, from its position.")
+			.value("TOP", TextVerticalAlignment::Top, "The top of the first line is at the position, and the lines go down from it.")
+			.value("CENTER", TextVerticalAlignment::Center, "The block of lines is centered on the position.")
+			.value("BOTTOM", TextVerticalAlignment::Bottom, "The bottom of the last line is at the position, and the lines go up from it.")
 			.finalize();
 
 		BindTransform(module);

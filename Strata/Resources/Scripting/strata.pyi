@@ -17,7 +17,7 @@ new ones, as in ``transform.position = transform.position + Vec3(1, 0, 0)``.
 
 import enum
 from collections.abc import Iterator, Sequence
-from typing import ClassVar, final, overload
+from typing import Any, ClassVar, final, overload
 
 _Vec2Like = Vec2 | tuple[float, float] | list[float]
 _Vec3Like = Vec3 | tuple[float, float, float] | list[float]
@@ -31,7 +31,7 @@ def scenes() -> list[Scene]:
     """The scenes that run, in the order they started."""
 
 def load_scene(path: str) -> bool:
-    """Has the game go on with the scene of a file, named by its asset path, once the update of the current frame is over: the scene that runs stops, and the new one starts. A later call takes the place of an earlier one. Returns False when the scene cannot be loaded, and the log says why; nothing changes then."""
+    """Has the game go on with the scene of a file, named by its asset path, once the update of the current frame is over: the scene that runs stops, and the new one starts and has its first update in the same frame, before it is drawn. What the new scene asks for in that update happens at the end of the next frame. A later call takes the place of an earlier one. Returns False when the scene cannot be loaded, and the log says why; nothing changes then."""
 
 def quit(exit_code: int = 0) -> None:
     """Ends the game once the update of the current frame is over, without the change of scene that load_scene may have asked for. An exported game then exits with exit_code, from 0 to 255: the exit codes that every system passes on as they are."""
@@ -41,6 +41,18 @@ def set_cursor_mode(mode: CursorMode) -> None:
 
 def cursor_mode() -> CursorMode:
     """How the game has the mouse cursor behave, as set_cursor_mode asked for it last."""
+
+def set_fullscreen(on: bool) -> None:
+    """Has the game fill the screen, or play in its window, from the end of the frame on. Players switch with F11 or Alt+Enter. In the editor, the game stays in its window Game."""
+
+def game_data() -> dict[Any, Any]:
+    """A dict that lives as long as the game: what scripts put into it is there for the scenes that load_scene starts later, whose modules are imported anew, until the game stops. A game that starts begins with an empty one. Keep plain values in it, such as numbers, strings, lists and dicts: an object of a class of the game keeps the class of the scene that made it."""
+
+def data_directory() -> str | None:
+    """The directory where the game keeps the files of its players, such as saved games and settings: the one named after the game in the data directory of the user, where its log also goes. It is the same directory when the game plays in the editor. It may not exist yet, so create it before writing into it, with os.makedirs(strata.data_directory(), exist_ok=True). None when the user has no data directory, or the game no project to be named after."""
+
+def is_fullscreen() -> bool:
+    """Whether the game fills the screen, or would where it could: as the project setting Fullscreen says when the game starts, until set_fullscreen or the player changes it."""
 
 
 class CursorMode(enum.Enum):
@@ -232,7 +244,8 @@ class Script:
     ``on_trigger_enter(contact)``, ``on_trigger_exit(contact)``
         The same for triggers: for the trigger and for what entered or left it.
     ``on_update(timestep)``
-        Once in every frame, after the physics.
+        Once in every frame, after the physics. A scene is updated once before it is drawn
+        for the first time, also one that load_scene starts.
     ``on_destroy()``
         When the entity is destroyed, the script is removed or the scene stops.
 
@@ -430,6 +443,13 @@ class TextAlignment(enum.Enum):
     RIGHT = 2
 
 
+class TextVerticalAlignment(enum.Enum):
+    """Where the block of lines of a text is, from its position."""
+    TOP = 0
+    CENTER = 1
+    BOTTOM = 2
+
+
 @final
 class Transform:
     """Where an entity is, relative to its parent: every entity has one. Rotations are in radians, counterclockwise."""
@@ -619,6 +639,11 @@ class Text:
         """How lines line up with the position of the entity."""
     @alignment.setter
     def alignment(self, value: TextAlignment) -> None: ...
+    @property
+    def vertical_alignment(self) -> TextVerticalAlignment:
+        """Where the block of lines is: below the position of the entity, centered on it or above it."""
+    @vertical_alignment.setter
+    def vertical_alignment(self, value: TextVerticalAlignment) -> None: ...
     @property
     def visible(self) -> bool:
         """Whether the text is drawn."""

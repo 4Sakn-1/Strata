@@ -329,6 +329,13 @@ namespace Strata {
 		if (m_Window)
 			m_Window->OnUpdate();
 
+		const double time = Time::GetTime();
+		if (!m_LastLogFlushTime || time - *m_LastLogFlushTime >= LogFlushInterval)
+		{
+			Log::Flush();
+			m_LastLogFlushTime = time;
+		}
+
 		m_FrameCount++;
 		if (m_Specification.MaxFrames > 0 && m_FrameCount >= m_Specification.MaxFrames)
 			Close();

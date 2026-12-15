@@ -805,6 +805,7 @@ namespace Strata {
 		layoutParams.Kerning = textParams.Kerning;
 		layoutParams.LineSpacing = textParams.LineSpacing;
 		layoutParams.Alignment = textParams.Alignment;
+		layoutParams.VerticalAlignment = textParams.VerticalAlignment;
 
 		const TextLayout layout = font->Layout(string, layoutParams);
 		const glm::vec4 color = Premultiply(textParams.Color);

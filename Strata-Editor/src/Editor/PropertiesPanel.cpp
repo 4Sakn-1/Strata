@@ -85,6 +85,7 @@ namespace Strata {
 			changed |= UI::Property("Kerning", text.Kerning, 0.005f);
 			changed |= UI::Property("Line Spacing", text.LineSpacing, 0.01f);
 			changed |= UI::PropertyEnum("Alignment", text.Alignment, TextAlignmentNames);
+			changed |= UI::PropertyEnum("Vertical Alignment", text.VerticalAlignment, TextVerticalAlignmentNames);
 			changed |= UI::Property("Visible", text.Visible);
 			changed |= UI::Property("Sorting Layer", text.SortingLayer);
 			changed |= UI::Property("Order in Layer", text.OrderInLayer);
@@ -262,6 +263,48 @@ namespace Strata {
 		}
 
 		FinishEditing(scene);
+	}
+
+	void PropertiesPanel::DrawReadOnly(Entity entity)
+	{
+		ImGui::BeginDisabled();
+		if (UI::BeginProperties())
+		{
+			std::string name = entity.GetName();
+			UI::PropertyOnEnd("Name", name);
+			bool active = entity.IsActive();
+			UI::Property("Active", active);
+			UI::EndProperties();
+		}
+		ImGui::TextDisabled("ID %llu", (unsigned long long)(uint64_t)entity.GetUUID());
+
+		const auto drawSection = [&]<typename T>(bool removable)
+		{
+			const T* component = entity.TryGetComponent<T>();
+			if (!component)
+				return;
+
+			bool remove = false;
+			if (BeginSection(ComponentTitle<T>, removable, remove) && UI::BeginProperties())
+			{
+				T copy = *component;
+				if constexpr (std::is_same_v<T, ScriptComponent>)
+				{
+					UI::PropertyAsset("File", copy.File, AssetFiles::ScriptExtensions);
+					UI::PropertyOnEnd("Class", copy.ClassName);
+				}
+				else
+					DrawFields(copy);
+				UI::EndProperties();
+			}
+			EndSection();
+		};
+		drawSection.template operator()<TransformComponent>(false);
+		[&]<typename... C>(ComponentGroup<C...>)
+		{
+			(drawSection.template operator()<C>(false), ...);
+		}(OptionalComponents());
+		ImGui::EndDisabled();
 	}
 
 	void PropertiesPanel::DrawEntity(EditorScene& scene, Entity entity)

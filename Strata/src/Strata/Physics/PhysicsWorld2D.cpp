@@ -587,6 +587,11 @@ namespace Strata {
 			bool Listed = false;
 			bool MassChanged = false;
 			bool WakeAround = false;
+			// The entity was moved, and the body is yet to follow (see PlaceBody).
+			bool PoseChanged = false;
+			// A kinematic body that travels to where its entity was moved in the next step,
+			// with a velocity that is not that of its component (see FinishTargets).
+			bool Targeted = false;
 		};
 
 		template<typename Collider>
@@ -731,6 +736,9 @@ namespace Strata {
 		BodyRecord* FindSyncedBody(Entity entity);
 		BodyRecord& CreateBody(Entity entity, const Affine2D& world, b2Vec2 position, b2Rot rotation, const Rigidbody2DComponent* component);
 		void MoveBody(BodyRecord& body, const Affine2D& world, b2Vec2 position, b2Rot rotation);
+		void PlaceBody(BodyRecord& body);
+		void RestoreVelocity(const BodyRecord& body);
+		void FinishTargets();
 		void UpdateShapeFrame(BodyRecord& body);
 		void ApplyProperties(BodyRecord& body, const Rigidbody2DComponent& component);
 		void DestroyBody(Entity entity);
@@ -808,6 +816,7 @@ namespace Strata {
 		std::vector<Entity> UnseenBodies;
 		std::vector<ShapeKey> UnseenShapes;
 		std::vector<BodyRecord*> MovingBodies;
+		std::vector<Entity> TargetedBodies;
 	};
 
 	const Placement& PhysicsWorld2D::Data::GetPlacement(Entity entity)
@@ -954,6 +963,7 @@ namespace Strata {
 			body = &found->second;
 			MoveBody(*body, placement.World, position, rotation);
 			ApplyProperties(*body, component);
+			PlaceBody(*body);
 		}
 
 		const Entity parent = entity.GetParent();
@@ -988,6 +998,7 @@ namespace Strata {
 		{
 			body = &found->second;
 			MoveBody(*body, placement.World, position, rotation);
+			PlaceBody(*body);
 		}
 
 		body->ParentBody = Entity();
@@ -1044,15 +1055,62 @@ namespace Strata {
 			return;
 
 		NoteBounds(body);
-		b2Body_SetTransform(body.Id, b2ToPos(position), rotation);
-		if (body.Applied.Type != RigidbodyType::Static)
-			b2Body_SetAwake(body.Id, true);
 		body.World = world;
 		body.Position = position;
 		body.Rotation = rotation;
+		body.PoseChanged = true;
 		body.WakeAround = true;
 		ListChange(body);
 		UpdateShapeFrame(body);
+	}
+
+	void PhysicsWorld2D::Data::PlaceBody(BodyRecord& body)
+	{
+		if (!std::exchange(body.PoseChanged, false))
+			return;
+
+		// A kinematic body travels to where its entity was moved in the next step, at the
+		// velocity that takes it there, which carries and pushes what it touches as a moving
+		// body does. A move further than MaxSpeed covers in a step is no motion, such as a
+		// body sent back to the start, and puts the body there at once.
+		const b2Vec2 from = b2ToVec2(b2Body_GetPosition(body.Id));
+		if (body.Applied.Type == RigidbodyType::Kinematic && b2Distance(from, body.Position) <= MaxSpeed * FixedTimestep)
+		{
+			b2Body_SetTargetTransform(body.Id, b2WorldTransform{ b2ToPos(body.Position), body.Rotation }, FixedTimestep, true);
+			if (!std::exchange(body.Targeted, true))
+				TargetedBodies.push_back(body.Owner);
+			return;
+		}
+
+		b2Body_SetTransform(body.Id, b2ToPos(body.Position), body.Rotation);
+		if (std::exchange(body.Targeted, false))
+			RestoreVelocity(body);
+		if (body.Applied.Type != RigidbodyType::Static)
+			b2Body_SetAwake(body.Id, true);
+	}
+
+	void PhysicsWorld2D::Data::RestoreVelocity(const BodyRecord& body)
+	{
+		b2Body_SetLinearVelocity(body.Id, ToBox2D(LimitLength(body.Applied.LinearVelocity, MaxSpeed)));
+		b2Body_SetAngularVelocity(body.Id, std::clamp(body.Applied.AngularVelocity, -c_AngularSpeedBound, c_AngularSpeedBound));
+	}
+
+	void PhysicsWorld2D::Data::FinishTargets()
+	{
+		// Box2D comes close to the target, not exactly to it: the body is put there, and has
+		// the velocity of its component again, which the transform did not change.
+		for (const Entity entity : TargetedBodies)
+		{
+			const auto found = Bodies.find(entity);
+			if (found == Bodies.end() || !found->second.Targeted)
+				continue;
+
+			BodyRecord& body = found->second;
+			body.Targeted = false;
+			b2Body_SetTransform(body.Id, b2ToPos(body.Position), body.Rotation);
+			RestoreVelocity(body);
+		}
+		TargetedBodies.clear();
 	}
 
 	void PhysicsWorld2D::Data::UpdateShapeFrame(BodyRecord& body)
@@ -1756,6 +1814,7 @@ namespace Strata {
 		Data& data = *m_Data;
 		data.SyncAll();
 		b2World_Step(data.WorldId, data.FixedTimestep, (int)data.Settings.SubSteps);
+		data.FinishTargets();
 		data.StepCount++;
 		data.WriteBack();
 		data.ProcessEvents();

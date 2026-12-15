@@ -1,7 +1,11 @@
 #include "ScriptTestUtils.h"
+#include "Game/GameTestUtils.h"
 
 #include <Strata/Core/EmbeddedResources.h>
+#include <Strata/Core/FileSystem.h>
 #include <Strata/Game/Game.h>
+#include <Strata/Project/Project.h>
+#include <Strata/Utils/Json.h>
 #include <Strata/Scene/Components.h>
 #include <Strata/Scene/Entity.h>
 #include <Strata/Scene/Scene.h>
@@ -12,6 +16,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string>
 #include <utility>
@@ -179,6 +184,139 @@ TEST_CASE("Scripts have the game hide and lock the cursor", "[scripting][module]
 			check_raises(RuntimeError, "there is no game to have a cursor", strata.cursor_mode)
 		)py"));
 	}
+}
+
+TEST_CASE("Scripts have the game fill the screen", "[scripting][module][game]")
+{
+	const ScopedScriptEngine engine;
+
+	SECTION("as long as the game runs")
+	{
+		Game game;
+		REQUIRE(game.Start(CreateRef<Scene>()));
+		CHECK(RunPython(R"py(
+			import strata
+
+			assert strata.is_fullscreen() is False
+			strata.set_fullscreen(True)
+			assert strata.is_fullscreen() is True
+		)py"));
+		CHECK(game.IsFullscreen());
+		CHECK(RunPython("import strata\nstrata.set_fullscreen(on=False)"));
+		CHECK_FALSE(game.IsFullscreen());
+	}
+
+	SECTION("with True and False alone")
+	{
+		Game game;
+		REQUIRE(game.Start(CreateRef<Scene>()));
+		CHECK(RunPython(R"py(
+			import strata
+			from strata_tests import check_raises
+
+			check_raises(TypeError, None, strata.set_fullscreen, 1)
+			check_raises(TypeError, None, strata.set_fullscreen, None)
+			check_raises(TypeError, None, strata.set_fullscreen, "yes")
+		)py"));
+		CHECK_FALSE(game.IsFullscreen());
+	}
+
+	SECTION("but not without a game")
+	{
+		CHECK(RunPython(R"py(
+			import strata
+			from strata_tests import check_raises
+
+			check_raises(RuntimeError, "there is no game to fill the screen with", strata.set_fullscreen, True)
+			check_raises(RuntimeError, "there is no game to fill the screen with", strata.is_fullscreen)
+		)py"));
+	}
+}
+
+TEST_CASE("Scripts keep the files of their players in the data directory of the game", "[scripting][module][game]")
+{
+	const ScopedScriptEngine engine;
+	REQUIRE_FALSE(FileSystem::GetUserDataDirectory().empty());
+
+	SECTION("named after the project")
+	{
+		const Ref<Project> project = Project::Create(CreateCleanDirectory("ScriptModule-DataDirectory"), "Saving Game");
+		REQUIRE(project);
+		const ScopedActiveProject active(project);
+		Game game;
+		REQUIRE(game.Start(CreateRef<Scene>()));
+
+		// The directory is only named, not made: a test does not write into the data of its user.
+		const std::filesystem::path expected = Game::GetDataDirectory("Saving Game");
+		REQUIRE_FALSE(expected.empty());
+		const bool existed = FileSystem::Exists(expected);
+		// A string of JSON is one of Python as well.
+		const std::string literal = Json(FileSystem::ToString(expected)).dump();
+		CHECK(RunPython("import strata\nassert strata.data_directory() == " + literal + ", strata.data_directory()"));
+		CHECK(FileSystem::Exists(expected) == existed);
+	}
+
+	SECTION("and have none without a project")
+	{
+		Game game;
+		REQUIRE(game.Start(CreateRef<Scene>()));
+		CHECK(RunPython("import strata\nassert strata.data_directory() is None"));
+	}
+
+	SECTION("but not without a game")
+	{
+		CHECK(RunPython(R"py(
+			import strata
+			from strata_tests import check_raises
+
+			check_raises(RuntimeError, "there is no game to keep files for", strata.data_directory)
+		)py"));
+	}
+}
+
+TEST_CASE("Scripts keep values from one scene to the next in the data of the game", "[scripting][module][game]")
+{
+	const ScopedAssetDirectory assets("ScriptModule-GameData");
+	WriteScript(assets, "Scripts/Keep.py", R"py(
+		import strata
+		from strata import Script
+
+		class Keep(Script):
+			def on_create(self):
+				data = strata.game_data()
+				assert data is strata.game_data()
+				data["visits"] = data.get("visits", 0) + 1
+				print(f"visits {data['visits']}")
+	)py");
+	assets.WriteFile("Scenes/Keep.stscene", SerializeScriptedScene("Keeper", "Scripts/Keep.py", "Keep"));
+	const ScopedScriptEngine engine;
+	const ScopedErrorCounter errors;
+
+	const auto play = [](const std::function<void()>& action)
+	{
+		const ScopedLogCapture log;
+		action();
+		return log.GetClientTexts(LogLevel::Info);
+	};
+
+	// The modules of the game are imported anew for the next scene, and the data stays.
+	Game game;
+	CHECK(play([&] { REQUIRE(game.Start(SceneSerializer::Load("Scenes/Keep.stscene"))); }) == std::vector<std::string>{ "visits 1" });
+	REQUIRE(game.LoadScene("Scenes/Keep.stscene"));
+	CHECK(play([&] { game.OnUpdate(Timestep(1.0f / 64.0f)); }) == std::vector<std::string>{ "visits 2" });
+	game.Stop();
+
+	// A game that starts again starts with none.
+	CHECK(play([&] { REQUIRE(game.Start(SceneSerializer::Load("Scenes/Keep.stscene"))); }) == std::vector<std::string>{ "visits 1" });
+	game.Stop();
+
+	CHECK(RunPython(R"py(
+		import strata
+		from strata_tests import check_raises
+
+		check_raises(RuntimeError, "there is no game to keep data for", strata.game_data)
+	)py"));
+	CHECK(errors.GetErrorCount() == 0);
 }
 
 TEST_CASE("Scripts change the scene of the game they are part of", "[scripting][module]")

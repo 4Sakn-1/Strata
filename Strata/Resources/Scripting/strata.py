@@ -53,7 +53,8 @@ class Script:
     ``on_trigger_enter(contact)``, ``on_trigger_exit(contact)``
         The same for triggers: for the trigger and for what entered or left it.
     ``on_update(timestep)``
-        Once in every frame, after the physics.
+        Once in every frame, after the physics. A scene is updated once before it is drawn
+        for the first time, also one that load_scene starts.
     ``on_destroy()``
         When the entity is destroyed, the script is removed or the scene stops.
 
@@ -96,6 +97,10 @@ _RESERVED_NAMES = frozenset(("entity", "scene"))
 
 # The value of a field that its class does not give one.
 _MISSING = object()
+
+# What strata.game_data gives, and the run of the game that it belongs to (Game::GetRunID).
+_game_data = None
+_game_data_run = None
 
 
 def _field_kind(annotation):
@@ -290,6 +295,8 @@ def _stop():
     _sys.stderr = _sys.__stderr__
     _sys.meta_path[:] = [finder for finder in _sys.meta_path if finder is not _AssetFinder]
     _purge()
+    global _game_data, _game_data_run
+    _game_data = _game_data_run = None
 
 
 __all__ = sorted(name for name in globals() if not name.startswith("_"))

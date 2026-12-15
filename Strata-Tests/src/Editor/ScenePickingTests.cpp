@@ -43,17 +43,19 @@ namespace {
 	}
 
 	// The rectangle of a text of the default font, as it is laid out around its origin: its
-	// lines start there, are centered on it or end there, and the block of its lines is
-	// centered on it from top to bottom.
+	// lines start there, are centered on it or end there, and the block of its lines hangs
+	// from it, is centered on it or stands on it.
 	EntityBounds GetExpectedTextBounds(const TextComponent& text)
 	{
 		TextLayoutParams params;
 		params.Kerning = text.Kerning;
 		params.LineSpacing = text.LineSpacing;
 		params.Alignment = text.Alignment;
+		params.VerticalAlignment = text.VerticalAlignment;
 		const glm::vec2 size = Font::GetDefault()->MeasureString(text.TextString, params);
 		const float left = text.Alignment == TextAlignment::Left ? 0.0f : (text.Alignment == TextAlignment::Center ? -size.x * 0.5f : -size.x);
-		return { { left, -size.y * 0.5f }, { left + size.x, size.y * 0.5f } };
+		const float top = text.VerticalAlignment == TextVerticalAlignment::Top ? 0.0f : (text.VerticalAlignment == TextVerticalAlignment::Center ? size.y * 0.5f : size.y);
+		return { { left, top - size.y }, { left + size.x, top } };
 	}
 
 }
@@ -107,13 +109,15 @@ TEST_CASE("The editor picks entities by the shapes that they draw", "[editor][pi
 	SECTION("texts, over the rectangles of their lines")
 	{
 		for (const auto& [alignment, name] : TextAlignmentNames)
+		for (const auto& [verticalAlignment, verticalName] : TextVerticalAlignmentNames)
 		{
-			INFO("The text is aligned " << name);
+			INFO("The text is aligned " << name << " and to the " << verticalName);
 			Scene texts;
 			const Entity entity = CreateAt(texts, "Text", { 0.0f, 0.0f, 0.0f });
 			TextComponent& text = entity.AddComponent<TextComponent>();
 			text.TextString = "Strata\nEditor";
 			text.Alignment = alignment;
+			text.VerticalAlignment = verticalAlignment;
 			text.LineSpacing = 0.25f;
 
 			const EntityBounds expected = GetExpectedTextBounds(text);

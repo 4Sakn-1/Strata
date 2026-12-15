@@ -6,6 +6,7 @@
 #include <Editor/EditorLayer.h>
 #include <Editor/EditorScene.h>
 #include <Editor/GamePanel.h>
+#include <Editor/PlayingScenePanel.h>
 #include <Editor/PropertiesPanel.h>
 #include <Editor/SceneHierarchyPanel.h>
 #include <Editor/ViewportPanel.h>
@@ -14,6 +15,7 @@
 #include <Strata/Core/MouseCodes.h>
 #include <Strata/Events/MouseEvent.h>
 #include <Strata/Game/Game.h>
+#include <Strata/ImGui/ImGuiItemRecorder.h>
 #include <Strata/Physics/PhysicsWorld2D.h>
 #include <Strata/Project/Project.h>
 #include <Strata/Renderer/Framebuffer.h>
@@ -76,6 +78,12 @@ namespace {
 		class LateQuitter(Script):
 			def on_update(self, timestep):
 				strata.quit(4)
+
+		class Spawner(Script):
+			def on_create(self):
+				spawned = self.scene.create_entity("Spawned")
+				spawned.parent = self.entity
+				spawned.transform.position = (5, 0)
 
 		class Hider(Script):
 			def on_create(self):
@@ -334,6 +342,52 @@ TEST_CASE("A game is in front of the view of the scene whatever their dock showe
 		CHECK(fixture.FindItem("Stop", GamePanel::Title) != nullptr);
 		CHECK(fixture.FindItem("Move", ViewportPanel::Title) == nullptr);
 	}
+}
+
+TEST_CASE("The window Playing Scene shows the scene of the game, and changes nothing", "[editor][play]")
+{
+	EditorFixture fixture(EditorSpecification{ CreatePlayProject("Editor-Play-PlayingScene", "Spawner")->GetProjectFile() });
+	fixture.RunFrames(2);
+	EditorLayer& editor = fixture.GetEditor();
+
+	// The user opens it from the menu while a game plays.
+	REQUIRE(editor.PlayGame());
+	fixture.RunFrames(3);
+	CHECK_FALSE(editor.IsPlayingSceneShown());
+	CHECK(fixture.FindItem(PlayingScenePanel::Title) == nullptr);
+	fixture.ClickItem("View", "##MainMenuBar");
+	fixture.ClickItem(PlayingScenePanel::Title, "View");
+	fixture.RunFrames(3);
+	CHECK(editor.IsPlayingSceneShown());
+	REQUIRE(fixture.FindItem("Ship", PlayingScenePanel::Title));
+	REQUIRE(fixture.FindItem("Spawned", PlayingScenePanel::Title));
+	// The scene that is edited has no entity that a script made.
+	CHECK_FALSE(fixture.GetScene().GetScene()->FindEntityByName("Spawned"));
+
+	// A click selects an entity of the game, whose fields show and take nothing.
+	Entity spawned = editor.GetGame()->GetScene()->FindEntityByName("Spawned");
+	REQUIRE(spawned);
+	fixture.ClickItem("Spawned", PlayingScenePanel::Title);
+	fixture.RunFrames(2);
+	CHECK(editor.GetPlayingScenePanel().GetSelection() == spawned.GetUUID());
+	const ImGuiItem* translation = fixture.FindItem("##Translation X", PlayingScenePanel::Title);
+	REQUIRE(translation);
+	CHECK((translation->ItemFlags & ImGuiItemFlags_Disabled) != 0);
+	fixture.ClickItem("##Translation X", PlayingScenePanel::Title);
+	fixture.RunFrames(2);
+	CHECK(spawned.GetComponent<TransformComponent>().Translation.x == 5.0f);
+	CHECK_FALSE(fixture.GetScene().CanUndo());
+
+	// It goes with the game, and comes back with the next one, which has the keys all the
+	// same.
+	editor.StopGame();
+	fixture.RunFrames(2);
+	CHECK(fixture.FindItem(PlayingScenePanel::Title) == nullptr);
+	CHECK(editor.IsPlayingSceneShown());
+	REQUIRE(editor.PlayGame());
+	fixture.RunFrames(3);
+	CHECK(fixture.FindItem(PlayingScenePanel::Title));
+	CHECK(editor.GetGamePanel().HasFocus());
 }
 
 TEST_CASE("Play mode ends with the game, the scene and the project", "[editor][play]")

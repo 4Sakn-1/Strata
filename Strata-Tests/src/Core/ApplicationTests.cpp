@@ -7,6 +7,7 @@
 #include <Strata/Core/FileSystem.h>
 #include <Strata/Core/Input.h>
 #include <Strata/Core/Layer.h>
+#include <Strata/Core/LogFile.h>
 #include <Strata/Events/KeyEvent.h>
 #include <Strata/Events/MouseEvent.h>
 #include <Strata/Renderer/GraphicsContext.h>
@@ -24,7 +25,9 @@
 #include <chrono>
 #include <functional>
 #include <limits>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -180,6 +183,30 @@ TEST_CASE("Application exists between construction and destruction", "[core][app
 	// And a new one can be created afterwards.
 	Application second(GetSpecification());
 	CHECK(&Application::Get() == &second);
+}
+
+TEST_CASE("Application writes the log out after frames, so that a program that is killed leaves it", "[core][application][log]")
+{
+	const std::filesystem::path file = CreateCleanDirectory("Application-LogFlush") / "Game.log";
+	Application application(GetSpecification());
+	const Scope<LogFile> logFile = LogFile::Open(file);
+	REQUIRE(logFile);
+	const auto isWritten = [&](std::string_view message)
+	{
+		const std::optional<std::string> text = FileSystem::ReadFileText(file);
+		return text && text->find(message) != std::string::npos;
+	};
+
+	// Messages below warnings wait in the buffers, until the first frame writes them out.
+	ST_INFO("Logged before the first frame");
+	application.RunFrame(Timestep(1.0f / 60.0f));
+	CHECK(isWritten("Logged before the first frame"));
+
+	// And then the first frame once the interval is over.
+	ST_INFO("Logged a while later");
+	std::this_thread::sleep_for(std::chrono::duration<double>(Application::LogFlushInterval * 1.05));
+	application.RunFrame(Timestep(1.0f / 60.0f));
+	CHECK(isWritten("Logged a while later"));
 }
 
 TEST_CASE("Application runs the script engine unless it is told not to", "[core][application][scripting]")

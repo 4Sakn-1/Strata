@@ -33,6 +33,8 @@ class Finale(Script):
             # the game were imported anew for it: nothing is left of what the sparks heard.
             assert strata.scenes() == [self.scene] and self.scene.time == 0
             assert self.scene.find_entity_by_name("Director") is None and Spark.heard == []
+            # What the director put into the data of the game is still there.
+            assert strata.game_data().get("checks passed", 0) > 0
             assert raises(ValueError, strata.quit, -1) and raises(ValueError, strata.quit, 256)
         self.left = self.frames
 

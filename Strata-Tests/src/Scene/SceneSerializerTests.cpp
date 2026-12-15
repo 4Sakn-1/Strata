@@ -204,6 +204,7 @@ TEST_CASE("Scene files have a format that does not change by accident", "[scene]
 		text.Kerning = 0.125f;
 		text.LineSpacing = -0.25f;
 		text.Alignment = TextAlignment::Center;
+		text.VerticalAlignment = TextVerticalAlignment::Top;
 		text.Visible = false;
 		text.SortingLayer = 5;
 		text.OrderInLayer = 1;
@@ -387,6 +388,7 @@ TEST_CASE("Scene files have a format that does not change by accident", "[scene]
 			"        \"Kerning\": 0.125,\n"
 			"        \"LineSpacing\": -0.25,\n"
 			"        \"Alignment\": \"Center\",\n"
+			"        \"VerticalAlignment\": \"Top\",\n"
 			"        \"Visible\": false,\n"
 			"        \"SortingLayer\": 5,\n"
 			"        \"OrderInLayer\": 1\n"
@@ -896,6 +898,7 @@ TEST_CASE("Scene files say which of their values cannot be used", "[scene][seria
 			ComponentValue("Text", R"("LineSpacing": {})", "'LineSpacing' is {}, not a number"),
 			ComponentValue("Text", R"("Alignment": "Middle")", "'Alignment' is \"Middle\", not one of Left, Center, Right"),
 			ComponentValue("Text", R"("Alignment": 1)", "'Alignment' is 1, not one of Left, Center, Right"),
+			ComponentValue("Text", R"("VerticalAlignment": "Middle")", "'VerticalAlignment' is \"Middle\", not one of Top, Center, Bottom"),
 			ComponentValue("Text", R"("Visible": 1)", "'Visible' is 1, not true or false"),
 			ComponentValue("Text", R"("SortingLayer": null)", "'SortingLayer' is null, not a whole number"),
 			ComponentValue("Text", R"("OrderInLayer": 0.5)", "'OrderInLayer' is 0.5, not a whole number"),
@@ -1034,7 +1037,7 @@ TEST_CASE("Values of a scene file that cannot be used leave the defaults in plac
 				},
 				"Text": {
 					"Text": 5, "Font": false, "Color": {}, "Kerning": [], "LineSpacing": {}, "Alignment": "Middle",
-					"Visible": 1, "SortingLayer": null, "OrderInLayer": 0.5
+					"VerticalAlignment": "Low", "Visible": 1, "SortingLayer": null, "OrderInLayer": 0.5
 				},
 				"Camera": {
 					"Primary": "yes", "OrthographicSize": "big", "NearClip": "near", "FarClip": "far",
@@ -1075,8 +1078,8 @@ TEST_CASE("Values of a scene file that cannot be used leave the defaults in plac
 	CheckSameScene(*scene, expected);
 
 	// One warning for every value: the ambient color, the activity, 3 of the transform and
-	// 13, 7, 9, 5, 10, 9, 8, 8, 8, 8 and 1 of the components.
-	CHECK(warnings.GetWarningCount() == 91);
+	// 13, 7, 10, 5, 10, 9, 8, 8, 8, 8 and 1 of the components.
+	CHECK(warnings.GetWarningCount() == 92);
 	CHECK(errors.GetErrorCount() == 0);
 }
 

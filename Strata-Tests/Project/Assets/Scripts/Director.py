@@ -24,6 +24,8 @@ class Director(Script):
 
         if len(finished) == self.checks:
             Log.info(f"All {self.checks} checks of the features passed")
+            # The finale reads it after the modules of the game were imported anew.
+            strata.game_data()["checks passed"] = len(finished)
             if not strata.load_scene(self.finale):
                 Log.error(f"The game cannot go on to its finale, {self.finale}")
                 strata.quit(1)

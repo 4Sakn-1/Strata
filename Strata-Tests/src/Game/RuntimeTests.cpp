@@ -215,6 +215,22 @@ TEST_CASE("The runtime brings what games need to run", "[game][runtime]")
 	CHECK(FileSystem::IsFile(runtime / "msvcp140.dll"));
 #else
 	CHECK(FileSystem::IsDirectory(runtime / "python" / "lib"));
+
+	// One library of Python, the one that the runtime loads: links to it under other names
+	// would come along as copies of the whole library into every game.
+	std::vector<std::string> libraries;
+	for (const std::filesystem::path& file : FileSystem::ListFiles(runtime, false))
+	{
+		const std::string name = FileSystem::ToString(file.filename());
+		if (name.starts_with("libpython"))
+			libraries.push_back(name);
+	}
+	REQUIRE(libraries.size() == 1);
+#ifdef ST_PLATFORM_MACOS
+	CHECK(libraries.front().ends_with(".dylib"));
+#else
+	CHECK(libraries.front().ends_with(".so.1.0"));
+#endif
 #endif
 
 	// Debug information stays with the build.

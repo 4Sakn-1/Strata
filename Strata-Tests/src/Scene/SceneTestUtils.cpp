@@ -59,6 +59,7 @@ namespace Strata::Tests {
 			CHECK(actual.Kerning == expected.Kerning);
 			CHECK(actual.LineSpacing == expected.LineSpacing);
 			CHECK(actual.Alignment == expected.Alignment);
+			CHECK(actual.VerticalAlignment == expected.VerticalAlignment);
 			CHECK(actual.Visible == expected.Visible);
 			CHECK(actual.SortingLayer == expected.SortingLayer);
 			CHECK(actual.OrderInLayer == expected.OrderInLayer);
@@ -255,6 +256,7 @@ namespace Strata::Tests {
 		text.Kerning = 0.05f;
 		text.LineSpacing = 0.25f + offset;
 		text.Alignment = TextAlignment::Right;
+		text.VerticalAlignment = TextVerticalAlignment::Bottom;
 		text.Visible = false;
 		text.SortingLayer = 5;
 		text.OrderInLayer = 1 - seed;

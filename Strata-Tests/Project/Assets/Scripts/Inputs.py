@@ -1,5 +1,7 @@
 """Checks the keyboard, the mouse and the gamepads as scripts see them, and shows them."""
 
+import os
+
 import strata
 from strata import CursorMode, GamepadAxis, GamepadButton, Input, Key, MouseButton, Script, Text, Vec2
 
@@ -65,6 +67,18 @@ class InputCheck(Check):
         assert strata.cursor_mode() is CursorMode.LOCKED
         assert raises(TypeError, strata.set_cursor_mode, 1)
         strata.set_cursor_mode(CursorMode.NORMAL)
+
+        # The project plays in a window, as its settings say, and could fill the screen. It
+        # asks for its window again in the same frame, which the window follows only then.
+        assert strata.is_fullscreen() is False
+        strata.set_fullscreen(True)
+        assert strata.is_fullscreen() is True
+        strata.set_fullscreen(False)
+        assert strata.is_fullscreen() is False
+
+        # Saved games go into the data directory named after the game, which is only made
+        # when a game writes into it.
+        assert os.path.basename(strata.data_directory()) == "Features"
         self.finish()
 
 

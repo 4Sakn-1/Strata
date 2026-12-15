@@ -2,6 +2,8 @@
 #include "GraphicsTestUtils.h"
 #include "Scripting/ScriptTestUtils.h"
 
+#include <Strata/Asset/AssetManager.h>
+#include <Strata/Asset/AssetSource.h>
 #include <Strata/Audio/SceneAudio.h>
 #include <Strata/Core/FileSystem.h>
 #include <Strata/Core/Log.h>
@@ -304,8 +306,9 @@ TEST_CASE("Games change their scene at the end of the update", "[game][scripting
 	CHECK(Start(game) == Lines{ "First create" });
 	const Ref<Scene> first = game.GetScene();
 
-	// The first scene finishes its update, then stops, and the second one starts.
-	CHECK(Update(game) == Lines{ "First update", "First loads True", "First destroy", "Second create" });
+	// The first scene finishes its update, then stops, and the second one starts and has its
+	// first update before the frame is drawn.
+	CHECK(Update(game) == Lines{ "First update", "First loads True", "First destroy", "Second create", "Second update" });
 	CHECK(GetSceneName(game) == "Second");
 	CHECK(game.GetScene()->IsRunning());
 	CHECK_FALSE(first->IsRunning());
@@ -337,7 +340,7 @@ TEST_CASE("Paused games stand still, and move on a step at a time", "[game][scri
 	{
 		const ScopedLogCapture log;
 		game.Step(c_Step);
-		CHECK(log.GetClientTexts(LogLevel::Info) == Lines{ "First update", "First loads True", "First destroy", "Second create" });
+		CHECK(log.GetClientTexts(LogLevel::Info) == Lines{ "First update", "First loads True", "First destroy", "Second create", "Second update" });
 	}
 	CHECK(game.IsPaused());
 	CHECK(GetSceneName(game) == "Second");
@@ -411,7 +414,7 @@ TEST_CASE("Held games stand still, paused or not, until they are let go", "[game
 	CHECK_FALSE(game.GetScene()->GetAudio()->IsHeld());
 
 	// Let go, the game moves on, and the scene that it changes to is held in its turn.
-	CHECK(Update(game) == Lines{ "First update", "First loads True", "First destroy", "Second create" });
+	CHECK(Update(game) == Lines{ "First update", "First loads True", "First destroy", "Second create", "Second update" });
 	game.SetHeld(true);
 	CHECK(game.GetScene()->GetAudio()->IsHeld());
 	CHECK(Update(game).empty());
@@ -439,6 +442,26 @@ TEST_CASE("Held games stand still, paused or not, until they are let go", "[game
 	}
 }
 
+TEST_CASE("Games change their scene once an update at most, and update every scene before it is drawn", "[game][scripting]")
+{
+	// Both scenes ask for the second one in every update.
+	const ScopedAssetDirectory assets("Game-ChangeEveryUpdate");
+	WriteScenes(assets, "Changer");
+	assets.WriteFile("Scenes/Second.stscene", SerializeScriptedScene("Second", "Scripts/Game.py", "Changer"));
+	const ScopedScriptEngine engine;
+	const ScopedErrorCounter errors;
+
+	Game game;
+	CHECK(Start(game) == Lines{ "First create" });
+	CHECK(Update(game) == Lines{ "First update", "First loads True", "First destroy", "Second create", "Second update", "Second loads True" });
+
+	// What the new scene asked for in its first update happens at the end of the next one.
+	const Ref<Scene> second = game.GetScene();
+	CHECK(Update(game) == Lines{ "Second update", "Second loads True", "Second destroy", "Second create", "Second update", "Second loads True" });
+	CHECK(game.GetScene() != second);
+	CHECK(errors.GetErrorCount() == 0);
+}
+
 TEST_CASE("Games change to the scene they were asked for last", "[game]")
 {
 	const ScopedAssetDirectory assets("Game-LastScene");
@@ -452,7 +475,7 @@ TEST_CASE("Games change to the scene they were asked for last", "[game]")
 	CHECK(game.LoadScene("Scenes/Second.stscene"));
 	CHECK(game.LoadScene("Scenes/Third.stscene"));
 	CHECK(GetSceneName(game) == "First");
-	CHECK(Update(game) == Lines{ "First update", "First destroy", "Third create" });
+	CHECK(Update(game) == Lines{ "First update", "First destroy", "Third create", "Third update" });
 	CHECK(GetSceneName(game) == "Third");
 
 	// A scene that cannot be loaded changes nothing, not even an earlier request.
@@ -469,7 +492,7 @@ TEST_CASE("Games change to the scene they were asked for last", "[game]")
 		CHECK_FALSE(game.LoadScene("Scenes/Missing.stscene"));
 		CHECK(errors.GetErrorCount() == 1);
 	}
-	CHECK(Update(game) == Lines{ "Third update", "Third destroy", "Second create" });
+	CHECK(Update(game) == Lines{ "Third update", "Third destroy", "Second create", "Second update" });
 
 	const ScopedErrorCounter errors;
 	CHECK(Stop(game) == Lines{ "Second destroy" });
@@ -485,8 +508,8 @@ TEST_CASE("What scripts ask for while the scene changes happens at the end of th
 
 	Game game;
 	CHECK(Start(game) == Lines{ "First create" });
-	CHECK(Update(game) == Lines{ "First update", "First loads True", "First destroy", "Second create" });
-	CHECK(Update(game) == Lines{ "Second update", "Second destroy", "Third create" });
+	CHECK(Update(game) == Lines{ "First update", "First loads True", "First destroy", "Second create", "Second update" });
+	CHECK(Update(game) == Lines{ "Second update", "Second destroy", "Third create", "Third update" });
 	CHECK(Update(game) == Lines{ "Third update" });
 	CHECK(errors.GetErrorCount() == 0);
 }
@@ -620,6 +643,85 @@ TEST_CASE("Games start with the normal cursor, and keep the one they ask for unt
 	// A game that starts again starts with the normal cursor.
 	REQUIRE(game.Start(CreateRef<Scene>()));
 	CHECK(game.GetCursorMode() == CursorMode::Normal);
+	game.Stop();
+	CHECK(errors.GetErrorCount() == 0);
+}
+
+TEST_CASE("Games fill the screen as their project says when they start, and as they ask afterwards", "[game]")
+{
+	const ScopedScriptEngine engine;
+	const ScopedErrorCounter errors;
+
+	// Without a project, a game plays in a window.
+	Game game;
+	CHECK_FALSE(game.IsFullscreen());
+	REQUIRE(game.Start(CreateRef<Scene>()));
+	CHECK_FALSE(game.IsFullscreen());
+	game.SetFullscreen(true);
+	CHECK(game.IsFullscreen());
+	game.OnUpdate(Timestep(1.0f / 64.0f));
+	CHECK(game.IsFullscreen());
+	game.Stop();
+
+	// A game that starts again goes by its project, as its window does when it opens.
+	const Ref<Project> project = Project::Create(CreateCleanDirectory("Game-Fullscreen"), "Fullscreen");
+	REQUIRE(project);
+	project->GetSpecification().Fullscreen = true;
+	{
+		const ScopedActiveProject active(project);
+		REQUIRE(game.Start(CreateRef<Scene>()));
+		CHECK(game.IsFullscreen());
+		game.SetFullscreen(false);
+		CHECK_FALSE(game.IsFullscreen());
+		game.Stop();
+	}
+	REQUIRE(game.Start(CreateRef<Scene>()));
+	CHECK_FALSE(game.IsFullscreen());
+	game.Stop();
+	CHECK(errors.GetErrorCount() == 0);
+}
+
+TEST_CASE("Games find the scenes and scripts that other programs wrote when a scene starts", "[game][scripting]")
+{
+	const ScopedAssetDirectory assets("Game-NewFiles");
+	assets.WriteFile("Scenes/Early.stscene", SerializeScriptedScene("Early", "Scripts/Late.py", "Late"));
+	const Ref<Scene> early = SceneSerializer::Load("Scenes/Early.stscene");
+	REQUIRE(early);
+	const ScopedScriptEngine engine;
+	const ScopedErrorCounter errors;
+
+	// Another program writes files into the asset directory, which the source does not know.
+	const auto writeUnseen = [&](const std::string& path, std::string_view text)
+	{
+		REQUIRE(FileSystem::WriteFileText(assets.GetDirectory() / FileSystem::ToPath(path), text));
+		REQUIRE_FALSE(AssetManager::GetSource()->Exists(path));
+	};
+	writeUnseen("Scripts/Late.py", Dedent(R"(
+		import strata
+		from strata import Script
+
+		class Late(Script):
+			def on_create(self):
+				print(f"{self.entity.name} create")
+
+			def on_update(self, timestep):
+				if self.entity.name == "Early":
+					print(f"{self.entity.name} loads {strata.load_scene('Scenes/Later.stscene')}")
+	)"));
+
+	// The scene was loaded before the script came, and the game finds the script.
+	Game game;
+	CHECK(Lines{ "Early create" } == [&]
+	{
+		const ScopedLogCapture log;
+		REQUIRE(game.Start(early));
+		return log.GetClientTexts(LogLevel::Info);
+	}());
+
+	// A scene that comes while the game plays is found when the game is asked for it.
+	writeUnseen("Scenes/Later.stscene", SerializeScriptedScene("Later", "Scripts/Late.py", "Late"));
+	CHECK(Update(game) == Lines{ "Early loads True", "Later create" });
+	CHECK(GetSceneName(game) == "Later");
 	game.Stop();
 	CHECK(errors.GetErrorCount() == 0);
 }

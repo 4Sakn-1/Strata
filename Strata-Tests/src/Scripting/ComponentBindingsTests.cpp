@@ -177,7 +177,7 @@ TEST_CASE("Scripts change how sprites, circles and texts are drawn", "[scripting
 
 	CHECK(RunPython(R"py(
 		import strata
-		from strata import CircleRenderer, SpriteRenderer, Text, TextAlignment, Vec2, Vec4
+		from strata import CircleRenderer, SpriteRenderer, Text, TextAlignment, TextVerticalAlignment, Vec2, Vec4
 		from strata_tests import check_raises
 
 		scene, = strata.scenes()
@@ -232,12 +232,14 @@ TEST_CASE("Scripts change how sprites, circles and texts are drawn", "[scripting
 
 		text = entity.get_component(Text)
 		assert text.text == "" and text.font == "" and text.alignment == TextAlignment.LEFT
+		assert text.vertical_alignment == TextVerticalAlignment.CENTER
 		text.text = "Score: 10 ✓\nLives: 3"
 		text.font = "Fonts/Title.ttf"
 		text.color = (1, 1, 0, 1)
 		text.kerning = 0.5
 		text.line_spacing = -0.25
 		text.alignment = TextAlignment.CENTER
+		text.vertical_alignment = TextVerticalAlignment.TOP
 		text.visible = False
 		text.sorting_layer = 1
 		text.order_in_layer = 2
@@ -246,8 +248,12 @@ TEST_CASE("Scripts change how sprites, circles and texts are drawn", "[scripting
 		assert (text.sorting_layer, text.order_in_layer) == (1, 2)
 		check_raises(TypeError, None, setattr, text, "alignment", 1)
 		check_raises(TypeError, None, setattr, text, "alignment", "CENTER")
+		check_raises(TypeError, None, setattr, text, "vertical_alignment", 0)
+		check_raises(TypeError, None, setattr, text, "vertical_alignment", TextAlignment.CENTER)
+		assert text.vertical_alignment == TextVerticalAlignment.TOP
 		check_raises(TypeError, None, setattr, text, "text", 5)
 		assert [member.name for member in TextAlignment] == ["LEFT", "CENTER", "RIGHT"]
+		assert [member.name for member in TextVerticalAlignment] == ["TOP", "CENTER", "BOTTOM"]
 	)py"));
 
 	const SpriteRendererComponent& sprite = entity.GetComponent<SpriteRendererComponent>();
@@ -281,6 +287,7 @@ TEST_CASE("Scripts change how sprites, circles and texts are drawn", "[scripting
 	CHECK(text.Kerning == 0.5f);
 	CHECK(text.LineSpacing == -0.25f);
 	CHECK(text.Alignment == TextAlignment::Center);
+	CHECK(text.VerticalAlignment == TextVerticalAlignment::Top);
 	CHECK_FALSE(text.Visible);
 	CHECK(text.SortingLayer == 1);
 	CHECK(text.OrderInLayer == 2);

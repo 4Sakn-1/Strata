@@ -29,6 +29,21 @@ namespace Strata {
 		{ TextAlignment::Right, "Right" }
 	};
 
+	/// Vertical placement of the block of lines of a text relative to the text origin.
+	enum class TextVerticalAlignment
+	{
+		Top = 0, ///< The top of the first line is at the origin, and the lines go down from it.
+		Center,  ///< The block of lines is centered on the origin.
+		Bottom   ///< The bottom of the last line is at the origin, and the lines go up from it.
+	};
+
+	/// What the vertical alignments are called in scene files.
+	inline constexpr std::pair<TextVerticalAlignment, std::string_view> TextVerticalAlignmentNames[] = {
+		{ TextVerticalAlignment::Top, "Top" },
+		{ TextVerticalAlignment::Center, "Center" },
+		{ TextVerticalAlignment::Bottom, "Bottom" }
+	};
+
 	/// One character of a font. All measurements are in em: 1 em is the font size, the
 	/// distance from the top of the tallest glyph to the bottom of the lowest one.
 	struct FontGlyph
@@ -48,6 +63,7 @@ namespace Strata {
 		/// Extra space between lines, in em.
 		float LineSpacing = 0.0f;
 		TextAlignment Alignment = TextAlignment::Left;
+		TextVerticalAlignment VerticalAlignment = TextVerticalAlignment::Center;
 	};
 
 	/// A glyph placed by Font::Layout.
@@ -57,14 +73,18 @@ namespace Strata {
 		glm::vec2 Position = { 0.0f, 0.0f }; ///< Pen position on the baseline, in em.
 	};
 
-	/// Result of laying out a string: glyph positions relative to the text origin, y up.
-	/// Horizontally the origin is placed according to the alignment; vertically the block of
-	/// lines is centered on it.
+	/// Result of laying out a string: glyph positions relative to the text origin, y up, where
+	/// the alignment and the vertical alignment place the origin. GetTop says where the top
+	/// of the block of lines is.
 	struct TextLayout
 	{
 		std::vector<PositionedGlyph> Glyphs;
 		glm::vec2 Size = { 0.0f, 0.0f }; ///< Width of the widest line and height of all lines, in em.
 		uint32_t LineCount = 0;
+
+		/// How far above the origin the top of a block of lines @p height em high is, as
+		/// @p alignment places it: 0 at the top, a negative height at the bottom.
+		static float GetTop(TextVerticalAlignment alignment, float height);
 	};
 
 	/// A TrueType font baked into a signed distance field atlas, which stays sharp at any size.

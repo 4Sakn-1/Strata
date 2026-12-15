@@ -109,6 +109,7 @@ namespace Strata {
 			json["Kerning"] = JsonUtils::FromFloat(text.Kerning);
 			json["LineSpacing"] = JsonUtils::FromFloat(text.LineSpacing);
 			json["Alignment"] = JsonUtils::FromEnum(text.Alignment, TextAlignmentNames);
+			json["VerticalAlignment"] = JsonUtils::FromEnum(text.VerticalAlignment, TextVerticalAlignmentNames);
 			json["Visible"] = text.Visible;
 			json["SortingLayer"] = text.SortingLayer;
 			json["OrderInLayer"] = text.OrderInLayer;
@@ -123,6 +124,7 @@ namespace Strata {
 			text.Kerning = JsonUtils::GetFloat(json, "Kerning", text.Kerning);
 			text.LineSpacing = JsonUtils::GetFloat(json, "LineSpacing", text.LineSpacing);
 			text.Alignment = JsonUtils::GetEnum(json, "Alignment", TextAlignmentNames, text.Alignment);
+			text.VerticalAlignment = JsonUtils::GetEnum(json, "VerticalAlignment", TextVerticalAlignmentNames, text.VerticalAlignment);
 			text.Visible = JsonUtils::GetBool(json, "Visible", text.Visible);
 			text.SortingLayer = JsonUtils::GetInt(json, "SortingLayer", text.SortingLayer);
 			text.OrderInLayer = JsonUtils::GetInt(json, "OrderInLayer", text.OrderInLayer);

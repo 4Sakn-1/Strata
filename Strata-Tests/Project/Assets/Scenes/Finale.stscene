@@ -37,6 +37,7 @@
         "Kerning": 0.0,
         "LineSpacing": 0.0,
         "Alignment": "Center",
+        "VerticalAlignment": "Center",
         "Visible": true,
         "SortingLayer": 0,
         "OrderInLayer": 0

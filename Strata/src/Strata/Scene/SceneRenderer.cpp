@@ -188,6 +188,7 @@ namespace Strata {
 				params.Kerning = text->Kerning;
 				params.LineSpacing = text->LineSpacing;
 				params.Alignment = text->Alignment;
+				params.VerticalAlignment = text->VerticalAlignment;
 
 				Renderer2D::SetSorting(text->SortingLayer, text->OrderInLayer);
 				Renderer2D::DrawString(text->TextString, font, item.Transform, params);

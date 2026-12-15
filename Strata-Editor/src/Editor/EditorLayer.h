@@ -8,6 +8,7 @@
 #include "Editor/GamePanel.h"
 #include "Editor/ImportSettingsPanel.h"
 #include "Editor/ProjectSettingsPanel.h"
+#include "Editor/PlayingScenePanel.h"
 #include "Editor/PropertiesPanel.h"
 #include "Editor/RecentProjects.h"
 #include "Editor/SceneHierarchyPanel.h"
@@ -275,6 +276,11 @@ namespace Strata {
 		TerminalPanel& GetClaudeCode() { return m_ClaudeCode; }
 		/// The window Game, which shows the game while one plays and gives it its input.
 		GamePanel& GetGamePanel() { return m_GamePanel; }
+		/// The window that shows the scene of the game that plays, and whether the user has it
+		/// open (it shows only while a game plays).
+		PlayingScenePanel& GetPlayingScenePanel() { return m_PlayingScene; }
+		bool IsPlayingSceneShown() const { return m_ShowPlayingScene; }
+		void ShowPlayingScene(bool show) { m_ShowPlayingScene = show; }
 		/// The title the editor gives its window: the scene, whether it has unsaved changes,
 		/// and the project.
 		const std::string& GetWindowTitle() const { return m_WindowTitle; }
@@ -346,6 +352,7 @@ namespace Strata {
 
 		SceneHierarchyPanel m_Hierarchy;
 		PropertiesPanel m_Properties;
+		PlayingScenePanel m_PlayingScene;
 		ViewportPanel m_Viewport;
 		ContentBrowserPanel m_ContentBrowser;
 		ImportSettingsPanel m_ImportSettings;
@@ -371,6 +378,7 @@ namespace Strata {
 		bool m_ShowTerminal = true;
 		bool m_ShowClaudeCode = false;
 		bool m_ShowProperties = true;
+		bool m_ShowPlayingScene = false;
 		bool m_ShowViewport = true;
 		bool m_ShowProjectSettings = false;
 		bool m_ResetLayout = false;

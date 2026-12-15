@@ -338,6 +338,12 @@ namespace Strata {
 		// Claude Code is a tab next to them once it has started.
 		if (m_ClaudeCode.HasStarted())
 			m_ClaudeCode.OnImGuiRender(m_ShowClaudeCode, console ? console->DockId : 0);
+		// The scene of the game that plays is a tab next to the hierarchy.
+		if (m_Game)
+		{
+			const ImGuiWindow* hierarchy = ImGui::FindWindowByName(SceneHierarchyPanel::Title);
+			m_PlayingScene.OnImGuiRender(*m_Game, m_ShowPlayingScene, hierarchy ? hierarchy->DockId : 0);
+		}
 		// A window takes the focus when it appears, and of those that appear in one frame the
 		// last one keeps it. The window of the game comes last: a game that starts before the
 		// others were ever drawn, as tools start it once a project is open, has the focus all
@@ -1039,6 +1045,7 @@ namespace Strata {
 		{
 			ImGui::MenuItem(SceneHierarchyPanel::Title, nullptr, &m_ShowHierarchy);
 			ImGui::MenuItem(PropertiesPanel::Title, nullptr, &m_ShowProperties);
+			ImGui::MenuItem(PlayingScenePanel::Title, nullptr, &m_ShowPlayingScene);
 			ImGui::MenuItem(ViewportPanel::Title, nullptr, &m_ShowViewport);
 			ImGui::MenuItem(ContentBrowserPanel::Title, nullptr, &m_ShowContentBrowser);
 			ImGui::MenuItem(ImportSettingsPanel::Title, nullptr, &m_ShowImportSettings);

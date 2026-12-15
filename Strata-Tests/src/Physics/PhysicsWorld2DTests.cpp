@@ -340,6 +340,100 @@ TEST_CASE("Dynamic bodies fall, static ones stay and kinematic ones keep moving"
 	CHECK(GetBody(carried).LinearVelocity == glm::vec2(2.0f, 0.0f));
 }
 
+TEST_CASE("Kinematic bodies that are moved carry what lies on them, and arrive where they were put", "[physics][physicsworld2d]")
+{
+	Scene scene;
+	const Entity platform = CreateBox(scene, "Platform", { 0.0f, 0.0f }, { 6.0f, 1.0f }, RigidbodyType::Kinematic);
+	const Entity crate = CreateBox(scene, "Crate", { 0.0f, 1.0f });
+
+	const Scope<PhysicsWorld2D> physics = PhysicsWorld2D::Create(scene);
+	REQUIRE(physics);
+	// The crate settles on the platform first.
+	RunSteps(*physics, 30);
+	REQUIRE(GetPosition(crate).x == Approx(0.0f).margin(1e-4f));
+
+	// The platform is moved a unit a second, a step at a time, as a script moves it.
+	const float step = physics->GetFixedTimestep();
+	float x = 0.0f;
+	for (int index = 0; index < 120; index++)
+	{
+		x += step;
+		platform.GetComponent<TransformComponent>().Translation.x = x;
+		physics->Step();
+		// It ends every step exactly where it was put, with the velocity of its component.
+		REQUIRE(GetPosition(platform) == glm::vec2(x, 0.0f));
+		REQUIRE(GetBody(platform).LinearVelocity == glm::vec2(0.0f));
+	}
+
+	// Friction takes the crate along. It starts at rest and gains speed at the friction of the
+	// two boxes (the root of the product of theirs, 0.6) times gravity, so it falls behind by
+	// the square of the speed over twice that acceleration until it moves as fast. Box2D gives
+	// it that speed in steps, which leaves it up to a step of the platform from there.
+	const float behind = 1.0f / (2.0f * 0.6f * c_Gravity);
+	CHECK(GetPosition(crate).x == Approx(x - behind).margin(step));
+	CHECK(GetBody(crate).LinearVelocity.x == Approx(1.0f).margin(0.01f));
+}
+
+TEST_CASE("Kinematic bodies that are moved push what is in their way", "[physics][physicsworld2d]")
+{
+	Scene scene;
+	const Entity pusher = CreateBox(scene, "Pusher", { 0.0f, 0.0f }, { 1.0f, 1.0f }, RigidbodyType::Kinematic);
+	const Entity puck = CreateBox(scene, "Puck", { 1.5f, 0.0f });
+
+	const Scope<PhysicsWorld2D> physics = PhysicsWorld2D::Create(scene, GetWeightlessSettings());
+	REQUIRE(physics);
+	const float step = physics->GetFixedTimestep();
+	float x = 0.0f;
+	for (int index = 0; index < 60; index++)
+	{
+		x += 3.0f * step;
+		pusher.GetComponent<TransformComponent>().Translation.x = x;
+		physics->Step();
+	}
+
+	// The pusher has moved as fast as three units a second against the puck, which takes on
+	// that speed, as from a body that moves, and is not only shoved aside.
+	CHECK(GetPosition(pusher).x == x);
+	CHECK(GetBody(puck).LinearVelocity.x >= 3.0f);
+	CHECK(GetPosition(puck).x > x + 1.0f - 0.01f);
+}
+
+TEST_CASE("Kinematic bodies keep their own velocity, and jump where moves are faster than any body", "[physics][physicsworld2d]")
+{
+	Scene scene;
+	const Entity carried = CreateBox(scene, "Carried", { 0.0f, 0.0f }, { 1.0f, 1.0f }, RigidbodyType::Kinematic);
+	GetBody(carried).LinearVelocity = { 0.5f, 0.0f };
+	GetBody(carried).AngularVelocity = 1.0f;
+
+	const Scope<PhysicsWorld2D> physics = PhysicsWorld2D::Create(scene, GetWeightlessSettings());
+	REQUIRE(physics);
+	const float step = physics->GetFixedTimestep();
+
+	// A move takes the place of the velocity for one step, which comes back afterwards.
+	TransformComponent& transform = carried.GetComponent<TransformComponent>();
+	transform.Translation = { 0.1f, 0.2f, 0.0f };
+	transform.Rotation = 0.0f;
+	physics->Step();
+	CHECK(GetPosition(carried) == glm::vec2(0.1f, 0.2f));
+	CHECK(GetRotation(carried) == 0.0f);
+	CHECK(GetBody(carried).LinearVelocity == glm::vec2(0.5f, 0.0f));
+	CHECK(GetBody(carried).AngularVelocity == 1.0f);
+	physics->Step();
+	CHECK(GetPosition(carried).x == Approx(0.1f + 0.5f * step).margin(1e-5f));
+	CHECK(GetPosition(carried).y == Approx(0.2f).margin(1e-5f));
+	CHECK(GetRotation(carried) == Approx(step).margin(1e-5f));
+
+	// Further than MaxSpeed takes a body in a step, it is put there at once, and pushes
+	// nothing it lands next to.
+	const Entity bystander = CreateBox(scene, "Bystander", { 100.0f, 1.0f });
+	physics->Step();
+	transform.Translation = { 100.0f, 0.0f, 0.0f };
+	physics->Step();
+	CHECK(GetPosition(carried).x == Approx(100.0f + 0.5f * step).margin(1e-4f));
+	CHECK(glm::length(GetBody(bystander).LinearVelocity) < 1.0f);
+	CHECK(GetBody(carried).LinearVelocity == glm::vec2(0.5f, 0.0f));
+}
+
 TEST_CASE("Bodies come to rest on each other", "[physics][physicsworld2d]")
 {
 	Scene scene;

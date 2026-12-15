@@ -1,6 +1,8 @@
 #include "stpch.h"
 #include "Strata/Game/Game.h"
 
+#include "Strata/Asset/AssetManager.h"
+#include "Strata/Asset/AssetSource.h"
 #include "Strata/Audio/SceneAudio.h"
 #include "Strata/Core/FileSystem.h"
 #include "Strata/Core/Log.h"
@@ -26,9 +28,25 @@ namespace Strata {
 			return project ? project->GetSpecification().Physics : PhysicsSettings();
 		}
 
+		// Has the asset source find the files that came or went since it last looked. A pack
+		// does not change; a directory is listed again, which is quick next to loading a scene.
+		void RefreshAssetSource()
+		{
+			if (const Ref<AssetSource>& source = AssetManager::GetSource())
+				source->Refresh();
+		}
+
+		// Whether a game that starts fills the screen, as its window does when it opens.
+		bool IsFullscreenProject()
+		{
+			const Ref<Project>& project = Project::GetActive();
+			return project && project->GetSpecification().Fullscreen;
+		}
+
 	}
 
 	Game* Game::s_Running = nullptr;
+	uint64_t Game::s_RunCount = 0;
 
 	Game::~Game()
 	{
@@ -54,6 +72,7 @@ namespace Strata {
 			return false;
 		}
 
+		RefreshAssetSource();
 		const Ref<Scene> scene = SceneSerializer::Load(specification.StartScene);
 		if (!scene)
 			return false;
@@ -68,6 +87,8 @@ namespace Strata {
 		ST_CORE_VERIFY(scene, "A game cannot start without a scene");
 		ST_CORE_VERIFY(!scene->IsRunning(), "A game cannot start with a scene that runs already");
 
+		// The scene is loaded already, but not the scripts it names.
+		RefreshAssetSource();
 		return Begin(scene);
 	}
 
@@ -80,6 +101,8 @@ namespace Strata {
 		m_Held = false;
 		m_ExitCode = 0;
 		m_CursorMode = CursorMode::Normal;
+		m_Fullscreen = IsFullscreenProject();
+		m_RunID = ++s_RunCount;
 		m_Physics = GetPhysicsSettings();
 
 		// The game runs before its scene starts: the scripts that start with the scene may
@@ -159,9 +182,16 @@ namespace Strata {
 			return;
 
 		m_Scene->OnUpdateRuntime(timestep);
+		if (!m_NextScene || m_Ended)
+			return;
 
-		if (m_NextScene && !m_Ended)
-			ChangeScene();
+		// The new scene is drawn after this update, as the first scene of a game is drawn
+		// after the first: it is updated once before, so that what its scripts place in
+		// on_update is where they put it. A change it asks for meanwhile waits for the end of
+		// the next update, so that every scene that starts is drawn at least once.
+		ChangeScene();
+		if (!m_Ended)
+			m_Scene->OnUpdateRuntime(timestep);
 	}
 
 	void Game::ChangeScene()
@@ -204,6 +234,7 @@ namespace Strata {
 	{
 		ST_CORE_VERIFY(m_Running, "Only a game that runs can change its scene");
 
+		RefreshAssetSource();
 		Ref<Scene> scene = SceneSerializer::Load(path);
 		if (!scene)
 			return false;

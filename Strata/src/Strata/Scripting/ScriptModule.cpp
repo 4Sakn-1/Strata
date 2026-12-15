@@ -9,7 +9,9 @@
 #include "Strata/Asset/AssetManager.h"
 #include "Strata/Asset/AssetSource.h"
 #include "Strata/Core/EmbeddedResources.h"
+#include "Strata/Core/FileSystem.h"
 #include "Strata/Game/Game.h"
+#include "Strata/Project/Project.h"
 #include "Strata/Scene/Components.h"
 #include "Strata/Scripting/ScriptRun.h"
 
@@ -130,6 +132,56 @@ namespace Strata {
 
 				return game->GetCursorMode();
 			}, "How the game has the mouse cursor behave, as set_cursor_mode asked for it last.");
+			module.def("set_fullscreen", [](bool on)
+			{
+				RequireScriptThread();
+				Game* game = Game::GetRunning();
+				if (!game)
+					throw std::runtime_error("there is no game to fill the screen with");
+
+				game->SetFullscreen(on);
+			}, py::arg("on").noconvert(),
+				"Has the game fill the screen, or play in its window, from the end of the frame on. Players switch with F11 or Alt+Enter. In the editor, the game stays in its window Game.");
+			module.def("is_fullscreen", []()
+			{
+				RequireScriptThread();
+				Game* game = Game::GetRunning();
+				if (!game)
+					throw std::runtime_error("there is no game to fill the screen with");
+
+				return game->IsFullscreen();
+			}, "Whether the game fills the screen, or would where it could: as the project setting Fullscreen says when the game starts, until set_fullscreen or the player changes it.");
+			module.def("game_data", []() -> py::dict
+			{
+				RequireScriptThread();
+				Game* game = Game::GetRunning();
+				if (!game)
+					throw std::runtime_error("there is no game to keep data for");
+
+				// The dict lives in the module, which outlives the modules of the game that
+				// every scene imports anew, and is made again for every run of a game.
+				py::module_ strata = py::module_::import("strata");
+				const uint64_t run = game->GetRunID();
+				if (strata.attr("_game_data_run").is_none() || strata.attr("_game_data_run").cast<uint64_t>() != run)
+				{
+					strata.attr("_game_data") = py::dict();
+					strata.attr("_game_data_run") = run;
+				}
+				return strata.attr("_game_data");
+			}, "A dict that lives as long as the game: what scripts put into it is there for the scenes that load_scene starts later, whose modules are imported anew, until the game stops. A game that starts begins with an empty one. Keep plain values in it, such as numbers, strings, lists and dicts: an object of a class of the game keeps the class of the scene that made it.");
+			module.def("data_directory", []() -> py::object
+			{
+				RequireScriptThread();
+				if (!Game::GetRunning())
+					throw std::runtime_error("there is no game to keep files for");
+
+				const Ref<Project>& project = Project::GetActive();
+				const std::filesystem::path directory = project ? Game::GetDataDirectory(project->GetSpecification().Name) : std::filesystem::path();
+				if (directory.empty())
+					return py::none();
+
+				return py::str(FileSystem::ToString(directory));
+			}, "The directory where the game keeps the files of its players, such as saved games and settings: the one named after the game in the data directory of the user, where its log also goes. It is the same directory when the game plays in the editor. It may not exist yet, so create it before writing into it, with os.makedirs(strata.data_directory(), exist_ok=True). None when the user has no data directory, or the game no project to be named after.");
 			module.def("load_scene", [](const std::string& path)
 			{
 				RequireScriptThread();
@@ -139,7 +191,7 @@ namespace Strata {
 
 				return game->LoadScene(ToAssetPath(path));
 			}, py::arg("path"),
-				"Has the game go on with the scene of a file, named by its asset path, once the update of the current frame is over: the scene that runs stops, and the new one starts. A later call takes the place of an earlier one. Returns False when the scene cannot be loaded, and the log says why; nothing changes then.");
+				"Has the game go on with the scene of a file, named by its asset path, once the update of the current frame is over: the scene that runs stops, and the new one starts and has its first update in the same frame, before it is drawn. What the new scene asks for in that update happens at the end of the next frame. A later call takes the place of an earlier one. Returns False when the scene cannot be loaded, and the log says why; nothing changes then.");
 			module.def("quit", [](int64_t exitCode)
 			{
 				RequireScriptThread();

@@ -357,7 +357,7 @@ namespace Strata {
 
 		const float lineAdvance = m_LineHeight + params.LineSpacing;
 		const float blockHeight = (float)(lines.size() - 1) * lineAdvance + (m_Ascent - m_Descent);
-		const float firstBaseline = blockHeight * 0.5f - m_Ascent;
+		const float firstBaseline = TextLayout::GetTop(params.VerticalAlignment, blockHeight) - m_Ascent;
 
 		for (size_t lineIndex = 0; lineIndex < lines.size(); lineIndex++)
 		{
@@ -382,6 +382,17 @@ namespace Strata {
 		layout.Size.y = blockHeight;
 		layout.LineCount = (uint32_t)lines.size();
 		return layout;
+	}
+
+	float TextLayout::GetTop(TextVerticalAlignment alignment, float height)
+	{
+		switch (alignment)
+		{
+			case TextVerticalAlignment::Top: return 0.0f;
+			case TextVerticalAlignment::Bottom: return height;
+			case TextVerticalAlignment::Center: break;
+		}
+		return height * 0.5f;
 	}
 
 	glm::vec2 Font::MeasureString(std::string_view text, const TextLayoutParams& params) const

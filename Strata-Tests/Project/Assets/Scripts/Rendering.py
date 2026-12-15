@@ -2,7 +2,7 @@
 
 import math
 
-from strata import Camera, CircleRenderer, Entity, Light2D, LightType, SpriteRenderer, Text, TextAlignment, Vec2, Vec3, Vec4
+from strata import Camera, CircleRenderer, Entity, Light2D, LightType, SpriteRenderer, Text, TextAlignment, TextVerticalAlignment, Vec2, Vec3, Vec4
 
 from Scripts.Checks import Check, close, raises
 
@@ -103,6 +103,7 @@ class RenderingCheck(Check):
         text = self.title.get_component(Text)
         assert text.entity == self.title and text.text == "Strata" and text.font == "Fonts/Roboto-Medium.ttf"
         assert text.alignment == TextAlignment.CENTER
+        assert text.vertical_alignment == TextVerticalAlignment.CENTER
 
         entity = self.scene.create_entity("Text")
         text = entity.add_component(Text)
@@ -123,6 +124,11 @@ class RenderingCheck(Check):
         for alignment in TextAlignment:
             text.alignment = alignment
             assert text.alignment == alignment
+        assert text.vertical_alignment == TextVerticalAlignment.CENTER
+        for alignment in TextVerticalAlignment:
+            text.vertical_alignment = alignment
+            assert text.vertical_alignment == alignment
+        assert raises(TypeError, setattr, text, "vertical_alignment", TextAlignment.LEFT)
         text.font = None
         assert text.font == ""
         assert raises(TypeError, setattr, text, "alignment", 1)

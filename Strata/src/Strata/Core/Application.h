@@ -12,6 +12,7 @@
 #include <glm/glm.hpp>
 
 #include <functional>
+#include <optional>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -85,6 +86,11 @@ namespace Strata {
 		/// break or a dragged window would otherwise make one enormous step that sends
 		/// gameplay and physics flying.
 		static constexpr float MaxFrameTime = 0.25f;
+		/// How long, in seconds of the clock, messages at most wait in the buffers of the log
+		/// while frames run: after a frame, the log is written out when it was not for this
+		/// long. Warnings and errors are written at once, and the rest when the application
+		/// closes, but a program that is killed, as by Ctrl+C, does not close.
+		static constexpr double LogFlushInterval = 1.0;
 
 		Application(const ApplicationSpecification& specification);
 		/// Detaches and deletes the layers while the GPU device still exists, then shuts down
@@ -194,6 +200,7 @@ namespace Strata {
 		uint32_t m_LayerIterationDepth = 0;
 		uint32_t m_FrameDepth = 0;
 		double m_LastFrameTime = 0.0;
+		std::optional<double> m_LastLogFlushTime;
 		Timestep m_FrameTime;
 		uint64_t m_FrameCount = 0;
 

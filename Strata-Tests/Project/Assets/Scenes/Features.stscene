@@ -167,6 +167,7 @@
         "Kerning": 0.0,
         "LineSpacing": 0.0,
         "Alignment": "Center",
+        "VerticalAlignment": "Center",
         "Visible": true,
         "SortingLayer": 0,
         "OrderInLayer": 0
@@ -557,6 +558,7 @@
         "Kerning": 0.0,
         "LineSpacing": 0.0,
         "Alignment": "Left",
+        "VerticalAlignment": "Top",
         "Visible": false,
         "SortingLayer": 0,
         "OrderInLayer": 0
@@ -605,6 +607,7 @@
         "Kerning": 0.05,
         "LineSpacing": 0.2,
         "Alignment": "Left",
+        "VerticalAlignment": "Center",
         "Visible": true,
         "SortingLayer": 0,
         "OrderInLayer": 0
@@ -627,6 +630,7 @@
         "Kerning": 0.0,
         "LineSpacing": 0.0,
         "Alignment": "Right",
+        "VerticalAlignment": "Center",
         "Visible": true,
         "SortingLayer": 2,
         "OrderInLayer": 1
@@ -1323,6 +1327,7 @@
         "Kerning": 0.0,
         "LineSpacing": 0.0,
         "Alignment": "Left",
+        "VerticalAlignment": "Center",
         "Visible": true,
         "SortingLayer": 0,
         "OrderInLayer": 0
@@ -1664,6 +1669,7 @@
         "Kerning": 0.0,
         "LineSpacing": 0.0,
         "Alignment": "Center",
+        "VerticalAlignment": "Center",
         "Visible": true,
         "SortingLayer": 0,
         "OrderInLayer": 0

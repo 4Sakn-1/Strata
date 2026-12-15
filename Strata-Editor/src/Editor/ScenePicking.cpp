@@ -42,17 +42,19 @@ namespace Strata {
 			params.Kerning = text.Kerning;
 			params.LineSpacing = text.LineSpacing;
 			params.Alignment = text.Alignment;
+			params.VerticalAlignment = text.VerticalAlignment;
 			const glm::vec2 size = font->MeasureString(text.TextString, params);
 
-			// Lines start at the origin, are centered on it or end there; the block of lines
-			// is centered on it from top to bottom.
+			// Lines start at the origin, are centered on it or end there, and the block of
+			// lines hangs from it, is centered on it or stands on it.
 			float left = 0.0f;
 			if (text.Alignment == TextAlignment::Center)
 				left = -size.x * 0.5f;
 			else if (text.Alignment == TextAlignment::Right)
 				left = -size.x;
 
-			return EntityBounds{ { left, -size.y * 0.5f }, { left + size.x, size.y * 0.5f } };
+			const float top = TextLayout::GetTop(text.VerticalAlignment, size.y);
+			return EntityBounds{ { left, top - size.y }, { left + size.x, top } };
 		}
 
 		void Include(std::optional<EntityBounds>& bounds, const EntityBounds& other)

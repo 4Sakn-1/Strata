@@ -2,6 +2,8 @@
 #include "Strata/Game/GameLayer.h"
 
 #include "Strata/Core/Application.h"
+#include "Strata/Core/Input.h"
+#include "Strata/Events/KeyEvent.h"
 #include "Strata/Renderer/Framebuffer.h"
 #include "Strata/Renderer/Renderer.h"
 #include "Strata/Scene/Scene.h"
@@ -45,6 +47,7 @@ namespace Strata {
 
 		CloseWhenEnded();
 		ApplyCursorMode();
+		ApplyFullscreen();
 	}
 
 	void GameLayer::OnDetach()
@@ -61,7 +64,45 @@ namespace Strata {
 		m_Game.OnUpdate(timestep);
 		CloseWhenEnded();
 		ApplyCursorMode();
+		ApplyFullscreen();
 		Render();
+	}
+
+	void GameLayer::OnEvent(Event& event)
+	{
+		EventDispatcher dispatcher(event);
+		dispatcher.Dispatch<KeyPressedEvent>([this](KeyPressedEvent& pressed) { return OnKeyPressed(pressed); });
+	}
+
+	bool GameLayer::OnKeyPressed(const KeyPressedEvent& event)
+	{
+		if (!m_Game.IsRunning() || event.IsRepeat())
+			return false;
+
+		const KeyCode key = event.GetKeyCode();
+		const bool alt = Input::IsKeyPressed(Key::LeftAlt) || Input::IsKeyPressed(Key::RightAlt);
+		if (key != Key::F11 && !(alt && (key == Key::Enter || key == Key::KPEnter)))
+			return false;
+
+		m_Game.SetFullscreen(!m_Game.IsFullscreen());
+		ApplyFullscreen();
+		return true;
+	}
+
+	void GameLayer::ApplyFullscreen()
+	{
+		Application& application = Application::Get();
+		if (!application.HasWindow() || !m_Game.IsRunning())
+			return;
+
+		const bool fullscreen = m_Game.IsFullscreen();
+		if (m_AppliedFullscreen == fullscreen)
+			return;
+
+		m_AppliedFullscreen = fullscreen;
+		Window& window = application.GetWindow();
+		if (window.IsFullscreen() != fullscreen)
+			window.SetFullscreen(fullscreen);
 	}
 
 	void GameLayer::ApplyCursorMode()

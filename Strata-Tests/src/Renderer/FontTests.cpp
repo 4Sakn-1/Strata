@@ -427,6 +427,65 @@ TEST_CASE("Font aligns text around the origin", "[renderer][font]")
 	}
 }
 
+TEST_CASE("Font places the block of lines below, around or above the origin", "[renderer][font]")
+{
+	const Ref<Font> font = LoadTestFont();
+	TextLayoutParams params;
+	params.LineSpacing = 0.25f;
+	const TextLayout centered = font->Layout("A\nB\nC", params);
+	REQUIRE(centered.Glyphs.size() == 3);
+
+	// Where the top of the first line and the bottom of the last one are.
+	const auto getEdges = [&](const TextLayout& layout)
+	{
+		return std::pair(layout.Glyphs.front().Position.y + font->GetAscent(), layout.Glyphs.back().Position.y + font->GetDescent());
+	};
+
+	SECTION("centered, by default")
+	{
+		const auto [top, bottom] = getEdges(centered);
+		CHECK(top == Approx(centered.Size.y * 0.5f));
+		CHECK(bottom == Approx(-centered.Size.y * 0.5f));
+		CHECK(TextLayout::GetTop(TextVerticalAlignment::Center, centered.Size.y) == centered.Size.y * 0.5f);
+	}
+
+	SECTION("hanging from the origin")
+	{
+		params.VerticalAlignment = TextVerticalAlignment::Top;
+		const TextLayout layout = font->Layout("A\nB\nC", params);
+		const auto [top, bottom] = getEdges(layout);
+		CHECK(top == Approx(0.0f).margin(1e-5f));
+		CHECK(bottom == Approx(-layout.Size.y));
+		CHECK(TextLayout::GetTop(TextVerticalAlignment::Top, layout.Size.y) == 0.0f);
+	}
+
+	SECTION("standing on the origin")
+	{
+		params.VerticalAlignment = TextVerticalAlignment::Bottom;
+		const TextLayout layout = font->Layout("A\nB\nC", params);
+		const auto [top, bottom] = getEdges(layout);
+		CHECK(top == Approx(layout.Size.y));
+		CHECK(bottom == Approx(0.0f).margin(1e-5f));
+		CHECK(TextLayout::GetTop(TextVerticalAlignment::Bottom, layout.Size.y) == layout.Size.y);
+	}
+
+	SECTION("which changes neither the size nor the lines from left to right")
+	{
+		for (const auto& [alignment, name] : TextVerticalAlignmentNames)
+		{
+			INFO("The text is aligned to the " << name);
+			params.VerticalAlignment = alignment;
+			const TextLayout layout = font->Layout("A\nB\nC", params);
+			CHECK(layout.Size == centered.Size);
+			for (size_t index = 0; index < layout.Glyphs.size(); index++)
+			{
+				CHECK(layout.Glyphs[index].Position.x == centered.Glyphs[index].Position.x);
+				CHECK(layout.Glyphs[index].Position.y - centered.Glyphs[index].Position.y == Approx(TextLayout::GetTop(alignment, layout.Size.y) - centered.Size.y * 0.5f));
+			}
+		}
+	}
+}
+
 TEST_CASE("Font lays out multiple lines", "[renderer][font]")
 {
 	const Ref<Font> font = LoadTestFont();

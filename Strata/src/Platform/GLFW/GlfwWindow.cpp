@@ -330,7 +330,10 @@ namespace Strata {
 				return;
 			}
 
-			glfwGetWindowPos(m_Window, &m_Data.WindowedX, &m_Data.WindowedY);
+			// Wayland gives programs no position of their windows, and GLFW reports asking for
+			// one as an error. The compositor places the window when it comes back.
+			if (glfwGetPlatform() != GLFW_PLATFORM_WAYLAND)
+				glfwGetWindowPos(m_Window, &m_Data.WindowedX, &m_Data.WindowedY);
 			glfwGetWindowSize(m_Window, &m_Data.WindowedWidth, &m_Data.WindowedHeight);
 			glfwSetWindowMonitor(m_Window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
 		}

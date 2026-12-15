@@ -150,7 +150,10 @@ namespace Strata {
 		float Kerning = 0.0f;
 		/// Extra space between lines, in em.
 		float LineSpacing = 0.0f;
+		/// Where the lines start: at the entity, centered on it or ending there.
 		TextAlignment Alignment = TextAlignment::Left;
+		/// Where the block of lines is: below the entity, centered on it or above it.
+		TextVerticalAlignment VerticalAlignment = TextVerticalAlignment::Center;
 		bool Visible = true;
 		int32_t SortingLayer = 0;
 		int32_t OrderInLayer = 0;

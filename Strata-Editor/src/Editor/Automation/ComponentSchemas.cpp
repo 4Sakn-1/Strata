@@ -200,6 +200,7 @@ namespace Strata {
 				{ "Kerning", Number("Extra space between characters, in em.") },
 				{ "LineSpacing", Number("Extra space between lines, in em.") },
 				{ "Alignment", Enumeration(TextAlignmentNames, "Where the lines start: the text begins at the entity, is centered on it, or ends there.") },
+				{ "VerticalAlignment", Enumeration(TextVerticalAlignmentNames, "Where the block of lines is: its top is at the entity, it is centered on it, or its bottom is there.") },
 				{ "Visible", Boolean("Whether it is drawn.") },
 				{ "SortingLayer", SortingLayer() },
 				{ "OrderInLayer", OrderInLayer() }

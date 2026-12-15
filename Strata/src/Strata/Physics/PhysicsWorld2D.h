@@ -68,9 +68,12 @@ namespace Strata {
 	/// The components are what counts. Every step begins by taking on what was changed in
 	/// them since the last: bodies and colliders are made for new components and taken away
 	/// with removed ones and with entities that are destroyed or deactivated, a transform that
-	/// was changed puts its body there, and so on. After the step the transforms of the bodies
-	/// that moved, with rotations within half a turn either way, and the velocities in their
-	/// Rigidbody2DComponent say where they went. Queries see the world as it was after the
+	/// was changed puts its body there, and so on. A kinematic body travels there within the
+	/// step, at the velocity that takes it there, so that it pushes and carries what it
+	/// touches, and then has the velocity of its component again; a move further than
+	/// MaxSpeed goes in a step puts it there at once. After the step the transforms of the
+	/// bodies that moved, with rotations within half a turn either way, and the velocities in
+	/// their Rigidbody2DComponent say where they went. Queries see the world as it was after the
 	/// last step.
 	///
 	/// One unit is a meter for the physics, which works best with things between a tenth of a
