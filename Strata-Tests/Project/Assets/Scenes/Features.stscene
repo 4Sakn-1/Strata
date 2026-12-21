@@ -1654,6 +1654,22 @@
       }
     },
     {
+      "ID": "9160245387102645510",
+      "Name": "Simulation check",
+      "Parent": "945554166982888780",
+      "Active": true,
+      "Transform": {
+        "Translation": [0.0, 0.0, 0.0],
+        "Rotation": 0.0,
+        "Scale": [1.0, 1.0]
+      },
+      "Script": {
+        "File": "Scripts/Simulation.py",
+        "Class": "SimulationCheck",
+        "Fields": {}
+      }
+    },
+    {
       "ID": "351366322142519491",
       "Name": "Director",
       "Active": true,
@@ -1680,7 +1696,7 @@
         "Fields": {
           "checks": {
             "Type": "Int",
-            "Value": 18
+            "Value": 19
           },
           "finale": {
             "Type": "String",

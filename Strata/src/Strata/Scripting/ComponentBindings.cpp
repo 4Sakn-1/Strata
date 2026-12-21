@@ -5,6 +5,7 @@
 #include "Strata/Audio/SceneAudio.h"
 #include "Strata/Math/Math.h"
 #include "Strata/Physics/PhysicsWorld2D.h"
+#include "Strata/Renderer/PixelTexture.h"
 #include "Strata/Scene/Components.h"
 
 #include <pybind11/native_enum.h>
@@ -116,19 +117,47 @@ namespace Strata {
 		}
 
 		// A property for an asset of a component, which scripts see as its asset path: "" for
-		// none. None does for "" as well.
+		// none. None does for "" as well. Textures may also be a PixelTexture, which scripts
+		// get back as it is.
 		template<typename T, typename Asset>
 		void AssetProperty(ComponentClass<T>& type, const char* name, AssetRef<Asset> T::* member, const char* documentation)
 		{
+			constexpr bool texture = std::is_same_v<Asset, Texture2D>;
 			type.def_property(name,
-				[member](const ComponentProxy<T>& proxy) { return (proxy.Get().*member).GetPath(); },
+				[member](const ComponentProxy<T>& proxy) -> py::object
+				{
+					const AssetRef<Asset>& reference = proxy.Get().*member;
+					if constexpr (texture)
+					{
+						if (reference.GetPath().empty())
+						{
+							if (Ref<PixelTexture> pixels = std::dynamic_pointer_cast<PixelTexture>(reference.Get()))
+								return py::cast(pixels);
+						}
+					}
+
+					return py::str(reference.GetPath());
+				},
 				[member, name](const ComponentProxy<T>& proxy, const py::object& value)
 				{
 					AssetRef<Asset> reference;
+					if constexpr (texture)
+					{
+						if (py::isinstance<PixelTexture>(value))
+						{
+							reference.SetAsset(value.cast<Ref<PixelTexture>>());
+							proxy.Get().*member = std::move(reference);
+							return;
+						}
+					}
+
 					if (!value.is_none())
 					{
 						if (!py::isinstance<py::str>(value))
-							throw py::type_error(fmt::format("{0} is an asset path, not {1}", name, py::repr(value).cast<std::string>()));
+						{
+							throw py::type_error(fmt::format("{0} is an asset path{1}, not {2}", name, texture ? " or a PixelTexture" : "",
+								py::repr(value).cast<std::string>()));
+						}
 
 						const std::string path = value.cast<std::string>();
 						if (!path.empty())
@@ -284,8 +313,8 @@ namespace Strata {
 		{
 			auto sprite = BindComponent<SpriteRendererComponent>(module, "Draws a texture, or a rectangle of a color, where the entity is.");
 			Property(sprite, "color", &SpriteRendererComponent::Color, "The color the texture is multiplied with: red, green, blue and alpha from 0 to 1.");
-			AssetProperty(sprite, "texture", &SpriteRendererComponent::Texture, "The asset path of the texture, or \"\" for a plain rectangle.");
-			AssetProperty(sprite, "normal_map", &SpriteRendererComponent::NormalMap, "The asset path of the normal map that lights use, or \"\" for none.");
+			AssetProperty(sprite, "texture", &SpriteRendererComponent::Texture, "The asset path of the texture, the PixelTexture to draw, or \"\" for a plain rectangle.");
+			AssetProperty(sprite, "normal_map", &SpriteRendererComponent::NormalMap, "The asset path of the normal map that lights use, a PixelTexture that holds one, or \"\" for none.");
 			Property(sprite, "uv_min", &SpriteRendererComponent::UVMin, "The top left of the part of the texture to draw, from 0 to 1.");
 			Property(sprite, "uv_max", &SpriteRendererComponent::UVMax, "The bottom right of the part of the texture to draw, from 0 to 1.");
 			Property(sprite, "tiling", &SpriteRendererComponent::Tiling, "How often the texture repeats across the sprite.");

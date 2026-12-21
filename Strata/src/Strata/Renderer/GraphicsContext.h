@@ -30,6 +30,10 @@ namespace Strata {
 	class GraphicsContext
 	{
 	public:
+		/// Most frames that a window lets the CPU record ahead of the GPU. Resources that the
+		/// CPU writes for the GPU are safe to write again once this many more frames have ended.
+		static constexpr uint32_t MaxFramesInFlight = 2;
+
 		virtual ~GraphicsContext() = default;
 
 		/// The nvrhi device that every GPU resource is made with.
@@ -65,6 +69,8 @@ namespace Strata {
 
 		/// Name of the GPU in use, as reported by the driver.
 		virtual const std::string& GetAdapterName() const = 0;
+		/// Largest width and height of a texture that the GPU supports, as the driver reports it.
+		virtual uint32_t GetMaxTextureSize() const = 0;
 		/// True when the Vulkan validation layer is active.
 		virtual bool IsValidationEnabled() const = 0;
 		/// Number of errors reported by the validation layers since the context was created.

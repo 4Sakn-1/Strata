@@ -88,6 +88,65 @@ namespace Strata {
 			return py::bytes(reinterpret_cast<const char*>(data->Data()), (size_t)data->Size());
 		}
 
+		[[noreturn]] void ThrowPythonError(PyObject* type, const std::string& message)
+		{
+			py::set_error(type, message.c_str());
+			throw py::error_already_set();
+		}
+
+		// The bytes of an asset file that a script names, as the file is now (see
+		// AssetSource::ReadNow). Raises ValueError for what is not an asset path,
+		// FileNotFoundError when there is no such file and OSError when it cannot be read,
+		// which the log says why.
+		Buffer ReadAssetFile(const std::string& path)
+		{
+			RequireScriptThread();
+			const std::string assetPath = ToAssetPath(path);
+			const Ref<AssetSource> source = AssetManager::GetSource();
+			std::optional<Buffer> data = source ? source->ReadNow(assetPath) : std::nullopt;
+			if (data)
+				return std::move(*data);
+
+			if (!source || !source->ExistsNow(assetPath))
+				ThrowPythonError(PyExc_FileNotFoundError, fmt::format("the asset '{0}' does not exist", path));
+
+			ThrowPythonError(PyExc_OSError, fmt::format("the asset '{0}' cannot be read", path));
+		}
+
+		py::str ReadAssetText(const std::string& path)
+		{
+			const Buffer data = ReadAssetFile(path);
+
+			// Some editors put a UTF-8 byte order mark in front of the text.
+			std::string_view text = data.AsStringView();
+			if (text.starts_with("\xEF\xBB\xBF"))
+				text.remove_prefix(3);
+
+			PyObject* result = PyUnicode_DecodeUTF8(text.data(), (Py_ssize_t)text.size(), "strict");
+			if (!result)
+			{
+				// The UnicodeDecodeError, which says where the text breaks, becomes the cause.
+				py::raise_from(PyExc_ValueError, fmt::format("the asset '{0}' is not UTF-8 text", path).c_str());
+				throw py::error_already_set();
+			}
+
+			return py::reinterpret_steal<py::str>(result);
+		}
+
+		py::bytes ReadAssetBytes(const std::string& path)
+		{
+			const Buffer data = ReadAssetFile(path);
+			return py::bytes(data.As<char>(), (size_t)data.Size());
+		}
+
+		bool AssetExists(const std::string& path)
+		{
+			RequireScriptThread();
+			const std::string assetPath = ToAssetPath(path);
+			const Ref<AssetSource> source = AssetManager::GetSource();
+			return source && source->ExistsNow(assetPath);
+		}
+
 		// strata.Log, which holds nothing.
 		struct ScriptLog
 		{
@@ -182,6 +241,12 @@ namespace Strata {
 
 				return py::str(FileSystem::ToString(directory));
 			}, "The directory where the game keeps the files of its players, such as saved games and settings: the one named after the game in the data directory of the user, where its log also goes. It is the same directory when the game plays in the editor. It may not exist yet, so create it before writing into it, with os.makedirs(strata.data_directory(), exist_ok=True). None when the user has no data directory, or the game no project to be named after.");
+			module.def("read_asset_text", &ReadAssetText, py::arg("path"),
+				"The text of an asset file, named by its asset path, such as the JSON of the data of a game. The file is read as it is when the function is called: while the game is made, a file that the editor or another program saved after the game started is read with what it holds now, and an exported game reads its asset pack. A byte order mark at the start is left out, and line breaks stay as the file has them. Raises ValueError for a path that is not an asset path and for a file that is not UTF-8 text, FileNotFoundError when there is no such file, and OSError when it cannot be read, which the log says why.");
+			module.def("read_asset_bytes", &ReadAssetBytes, py::arg("path"),
+				"The bytes of an asset file, named by its asset path, read as read_asset_text reads text. Raises ValueError for a path that is not an asset path, FileNotFoundError when there is no such file, and OSError when it cannot be read, which the log says why.");
+			module.def("asset_exists", &AssetExists, py::arg("path"),
+				"Whether there is an asset file at an asset path, as read_asset_text and read_asset_bytes find files: one that was saved after the game started included. A directory is no asset file. Raises ValueError for a path that is not an asset path.");
 			module.def("load_scene", [](const std::string& path)
 			{
 				RequireScriptThread();
@@ -243,6 +308,8 @@ namespace Strata {
 	{
 		BindMath(module);
 		BindScene(module);
+		BindTextures(module);
+		BindSimulation(module);
 		BindComponents(module);
 		BindInput(module);
 		BindModuleFunctions(module);

@@ -1,6 +1,9 @@
 #include "ScriptTestUtils.h"
 #include "Game/GameTestUtils.h"
 
+#include <Strata/Asset/AssetManager.h>
+#include <Strata/Asset/AssetPack.h>
+#include <Strata/Asset/AssetSource.h>
 #include <Strata/Core/EmbeddedResources.h>
 #include <Strata/Core/FileSystem.h>
 #include <Strata/Game/Game.h>
@@ -382,6 +385,248 @@ TEST_CASE("Scripts change the scene of the game they are part of", "[scripting][
 			from strata_tests import check_raises
 
 			check_raises(RuntimeError, "there is no game to load a scene into", strata.load_scene, "Scenes/Next.stscene")
+		)py"));
+	}
+}
+
+TEST_CASE("Scripts read the files of the assets", "[scripting][module]")
+{
+	const ScopedAssetDirectory assets("ScriptModule-ReadAssets");
+	assets.WriteFile("Data/Items.json", "{ \"sword\": { \"damage\": 7 } }");
+	assets.WriteFile("Data/Empty.txt", "");
+	assets.WriteFile("Data/Marked.txt", "\xEF\xBB\xBF" "caf\xC3\xA9\r\nline");
+	assets.WriteFile("Data/Zero.txt", std::string_view("a\0b", 3));
+	const uint8_t binary[] = { 0x89, 'P', 'N', 'G', 0x00, 0xFF, 0x00, 0x0A };
+	assets.WriteFile("Data/Binary.bin", std::span<const uint8_t>(binary));
+	std::vector<uint8_t> large(4 * 1024 * 1024 + 3);
+	for (size_t i = 0; i < large.size(); i++)
+		large[i] = (uint8_t)(i % 251);
+	assets.WriteFile("Data/Large.bin", large);
+	const ScopedScriptEngine engine;
+	const ScopedErrorCounter errors;
+
+	CHECK(RunPython(R"py(
+		import json
+		import strata
+
+		assert json.loads(strata.read_asset_text("Data/Items.json")) == {"sword": {"damage": 7}}
+		assert strata.read_asset_text("data\\./ITEMS.json") == strata.read_asset_text("Data/Items.json")
+
+		# The byte order mark is no part of the text, and line breaks stay as they are.
+		assert strata.read_asset_text("Data/Marked.txt") == "café\r\nline"
+		assert strata.read_asset_bytes("Data/Marked.txt") == b"\xef\xbb\xbfcaf\xc3\xa9\r\nline"
+		assert strata.read_asset_text("Data/Zero.txt") == "a\0b"
+
+		data = strata.read_asset_bytes("Data/Binary.bin")
+		assert type(data) is bytes and data == b"\x89PNG\x00\xff\x00\n"
+		assert strata.read_asset_text("Data/Empty.txt") == "" and strata.read_asset_bytes("Data/Empty.txt") == b""
+
+		size = 4 * 1024 * 1024 + 3
+		assert strata.read_asset_bytes("Data/Large.bin") == bytes(range(251)) * (size // 251) + bytes(range(size % 251))
+
+		assert strata.asset_exists("Data/Items.json") is True
+		assert strata.asset_exists("DATA\\items.JSON") is True
+		assert strata.asset_exists("Data/Missing.json") is False
+		assert strata.asset_exists("Data") is False
+	)py"));
+	CHECK(errors.GetErrorCount() == 0);
+}
+
+TEST_CASE("Scripts read the files of the assets as they are now", "[scripting][module]")
+{
+	const ScopedAssetDirectory assets("ScriptModule-ReadAssetsNow");
+	assets.WriteFile("Data/Settings.json", "{ \"speed\": 1 }");
+	const std::filesystem::path data = assets.GetDirectory() / "Data";
+	const ScopedScriptEngine engine;
+	const ScopedErrorCounter errors;
+
+	CHECK(RunPython(R"py(
+		import json
+		import strata
+
+		assert json.loads(strata.read_asset_text("Data/Settings.json")) == {"speed": 1}
+		assert strata.asset_exists("Data/Later.json") is False
+	)py"));
+
+	// Written as another program writes them, without a word to the asset source.
+	REQUIRE(FileSystem::WriteFileText(data / "Settings.json", "{ \"speed\": 2 }"));
+	REQUIRE(FileSystem::WriteFileText(data / "Later.json", "[1, 2]"));
+	CHECK(RunPython(R"py(
+		import json
+		import strata
+
+		assert json.loads(strata.read_asset_text("Data/Settings.json")) == {"speed": 2}
+		assert strata.asset_exists("data/later.json") is True
+		assert json.loads(strata.read_asset_text("Data/Later.json")) == [1, 2]
+		assert strata.read_asset_bytes("Data/Later.json") == b"[1, 2]"
+	)py"));
+
+	REQUIRE(FileSystem::WriteFileText(data / "Settings.json", "{ \"speed\": 3 }"));
+	REQUIRE(FileSystem::Remove(data / "Later.json"));
+	CHECK(RunPython(R"py(
+		import json
+		import strata
+		from strata_tests import check_raises
+
+		assert json.loads(strata.read_asset_text("Data/Settings.json")) == {"speed": 3}
+		assert strata.asset_exists("Data/Later.json") is False
+		check_raises(FileNotFoundError, "the asset 'Data/Later.json' does not exist", strata.read_asset_text, "Data/Later.json")
+		check_raises(FileNotFoundError, "the asset 'Data/Later.json' does not exist", strata.read_asset_bytes, "Data/Later.json")
+	)py"));
+	CHECK(errors.GetErrorCount() == 0);
+}
+
+TEST_CASE("Scripts read the files of an asset pack", "[scripting][module]")
+{
+	const ScopedAssetDirectory assets("ScriptModule-ReadAssetsPack");
+	const std::string_view settings = "{ \"speed\": 4 }";
+	const uint8_t binary[] = { 0x00, 0x01, 0x00, 0xFE };
+	AssetPackWriter writer;
+	REQUIRE(writer.AddData("Data/Settings.json", std::span<const uint8_t>((const uint8_t*)settings.data(), settings.size())));
+	REQUIRE(writer.AddData("Data/Binary.bin", binary));
+	REQUIRE(writer.AddData("Data/Empty.txt", {}));
+	const std::filesystem::path packFile = CreateCleanDirectory("ScriptModule-ReadAssetsPack-Output") / "Game.stpack";
+	REQUIRE(writer.Write(packFile));
+
+	const Ref<AssetSource> pack = AssetSource::OpenPack(packFile);
+	REQUIRE(pack);
+	AssetManager::SetSource(pack);
+	const ScopedScriptEngine engine;
+
+	SECTION("as they are")
+	{
+		const ScopedErrorCounter errors;
+		CHECK(RunPython(R"py(
+			import json
+			import strata
+			from strata_tests import check_raises
+
+			assert json.loads(strata.read_asset_text("data/SETTINGS.json")) == {"speed": 4}
+			assert strata.read_asset_bytes("Data/Binary.bin") == b"\x00\x01\x00\xfe"
+			assert strata.read_asset_text("Data/Empty.txt") == ""
+			assert strata.asset_exists("Data\\Settings.json") is True
+			assert strata.asset_exists("Data") is False
+
+			check_raises(FileNotFoundError, "the asset 'Data/Missing.json' does not exist", strata.read_asset_text, "Data/Missing.json")
+			assert strata.asset_exists("Data/Missing.json") is False
+		)py"));
+		CHECK(errors.GetErrorCount() == 0);
+	}
+
+	SECTION("but not when the pack is damaged")
+	{
+		// The contents of the first file start right after the header of 40 bytes.
+		std::optional<Buffer> bytes = FileSystem::ReadFileBinary(packFile);
+		REQUIRE(bytes.has_value());
+		bytes->Data()[40] ^= 0x80;
+		const std::filesystem::path damagedFile = packFile.parent_path() / "Damaged.stpack";
+		REQUIRE(FileSystem::WriteFileBinary(damagedFile, bytes->AsSpan()));
+		const Ref<AssetSource> damaged = AssetSource::OpenPack(damagedFile);
+		REQUIRE(damaged);
+		AssetManager::SetSource(damaged);
+
+		const ScopedErrorCounter errors;
+		CHECK(RunPython(R"py(
+			import strata
+			from strata_tests import check_raises
+
+			assert strata.asset_exists("Data/Settings.json") is True
+			check_raises(OSError, "the asset 'Data/Settings.json' cannot be read", strata.read_asset_text, "Data/Settings.json")
+			check_raises(OSError, "the asset 'Data/Settings.json' cannot be read", strata.read_asset_bytes, "Data/Settings.json")
+		)py"));
+		CHECK(errors.GetErrorCount() == 2);
+	}
+}
+
+TEST_CASE("Scripts are told why the files of the assets cannot be read", "[scripting][module]")
+{
+	const ScopedAssetDirectory assets("ScriptModule-ReadAssetsFailures");
+	assets.WriteFile("Data/Latin1.txt", "caf\xE9");
+	assets.WriteFile("Data/Items.json", "{}");
+	const ScopedScriptEngine engine;
+
+	SECTION("what is not an asset path, nor the path of a file")
+	{
+		const ScopedErrorCounter errors;
+		CHECK(RunPython(R"py(
+			import strata
+			from strata_tests import check_raises
+
+			for function in (strata.read_asset_text, strata.read_asset_bytes, strata.asset_exists):
+				check_raises(TypeError, None, function, 3)
+				check_raises(TypeError, None, function, None)
+				check_raises(ValueError, "'../Data/Items.json' is not an asset path", function, "../Data/Items.json")
+				check_raises(ValueError, "'' is not an asset path", function, "")
+				check_raises(ValueError, "'Data/a:b.json' is not an asset path", function, "Data/a:b.json")
+
+			for function in (strata.read_asset_text, strata.read_asset_bytes):
+				check_raises(FileNotFoundError, "the asset 'Data/Missing.json' does not exist", function, "Data/Missing.json")
+				check_raises(FileNotFoundError, "the asset 'Data' does not exist", function, "Data")
+		)py"));
+		CHECK(errors.GetErrorCount() == 0);
+	}
+
+	SECTION("text that is not UTF-8")
+	{
+		const ScopedErrorCounter errors;
+		CHECK(RunPython(R"py(
+			import strata
+			from strata_tests import check_raises
+
+			error = check_raises(ValueError, "the asset 'Data/Latin1.txt' is not UTF-8 text", strata.read_asset_text, "Data/Latin1.txt")
+			assert isinstance(error.__cause__, UnicodeDecodeError) and error.__cause__.start == 3
+			assert strata.read_asset_bytes("Data/Latin1.txt") == b"caf\xe9"
+		)py"));
+		CHECK(errors.GetErrorCount() == 0);
+	}
+
+#ifdef ST_PLATFORM_WINDOWS
+	// Only Windows lets a program keep others from reading a file.
+	SECTION("a file that cannot be read")
+	{
+		const HeldFile held(assets.GetDirectory() / "Data" / "Items.json", HeldFile::Sharing::Nothing);
+		const ScopedErrorCounter errors;
+		CHECK(RunPython(R"py(
+			import strata
+			from strata_tests import check_raises
+
+			assert strata.asset_exists("Data/Items.json") is True
+			check_raises(OSError, "the asset 'Data/Items.json' cannot be read", strata.read_asset_text, "Data/Items.json")
+			check_raises(OSError, "the asset 'Data/Items.json' cannot be read", strata.read_asset_bytes, "Data/Items.json")
+		)py"));
+		CHECK(errors.GetErrorCount() == 2);
+	}
+#endif
+
+	SECTION("no assets at all")
+	{
+		AssetManager::SetSource(nullptr);
+		CHECK(RunPython(R"py(
+			import strata
+			from strata_tests import check_raises
+
+			check_raises(FileNotFoundError, "the asset 'Data/Items.json' does not exist", strata.read_asset_text, "Data/Items.json")
+			assert strata.asset_exists("Data/Items.json") is False
+		)py"));
+	}
+
+	SECTION("on another thread")
+	{
+		CHECK(RunPython(R"py(
+			import strata, threading
+
+			messages = []
+			def work():
+				for function in (strata.read_asset_text, strata.read_asset_bytes, strata.asset_exists):
+					try:
+						function("Data/Items.json")
+					except RuntimeError as error:
+						messages.append(str(error))
+
+			thread = threading.Thread(target=work)
+			thread.start()
+			thread.join()
+			assert messages == ["strata is used on the thread of the script engine only"] * 3, messages
 		)py"));
 	}
 }

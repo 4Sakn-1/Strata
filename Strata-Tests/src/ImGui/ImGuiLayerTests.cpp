@@ -10,6 +10,7 @@
 #include <Strata/ImGui/ImGuiLayer.h>
 #include <Strata/Renderer/Framebuffer.h>
 #include <Strata/Renderer/GraphicsContext.h>
+#include <Strata/Renderer/PixelTexture.h>
 #include <Strata/Renderer/Texture.h>
 #include <Strata/Utils/PlatformUtils.h>
 
@@ -297,6 +298,45 @@ TEST_CASE("ImGui layers show textures and framebuffers of the engine", "[imgui][
 
 	// Half of the red over black.
 	CHECK(ColorsMatch(glm::ivec4(image.GetPixel(4, 36)), { 128, 0, 0, 255 }));
+}
+
+TEST_CASE("ImGui layers upload the changes of the pixel textures they show", "[imgui][imguilayer][renderer][pixeltexture]")
+{
+	GraphicsFixture fixture(GetSpecification(32, 32));
+	Application& application = fixture.GetApplication();
+
+	TextureSpecification specification;
+	specification.Width = 2;
+	specification.Height = 1;
+	specification.Filter = TextureFilter::Nearest;
+	const Ref<PixelTexture> texture = PixelTexture::Create(specification);
+	REQUIRE(texture);
+	const uint32_t green = PixelTexture::ToPixel(0, 255, 0);
+	texture->Fill(PixelTexture::ToPixel(255, 0, 0));
+
+	ImGuiLayer* layer = new ImGuiLayer();
+	application.PushLayer(new InterfaceLayer([&]
+	{
+		ImGui::GetBackgroundDrawList()->AddImage(layer->GetTextureID(texture), ImVec2(0.0f, 0.0f), ImVec2(16.0f, 8.0f));
+	}));
+	application.PushOverlay(layer);
+	application.RunFrame();
+
+	// The GPU texture starts out transparent, which would leave the image black.
+	CHECK_FALSE(texture->HasChanges());
+	const Image image = Capture(layer->GetFramebuffer(), "ImGuiLayer-PixelTexture");
+	CHECK(image.GetPixel(4, 4) == glm::u8vec4(255, 0, 0, 255));
+	CHECK(image.GetPixel(12, 4) == glm::u8vec4(255, 0, 0, 255));
+	CHECK(image.GetPixel(20, 4) == c_Black);
+
+	// A change between frames is shown by the next one.
+	texture->SetPixels(1, 0, 1, 1, &green, 1);
+	CHECK(texture->HasChanges());
+	application.RunFrame();
+	CHECK_FALSE(texture->HasChanges());
+	const Image changed = Capture(layer->GetFramebuffer(), "ImGuiLayer-PixelTextureChanged");
+	CHECK(changed.GetPixel(4, 4) == glm::u8vec4(255, 0, 0, 255));
+	CHECK(changed.GetPixel(12, 4) == glm::u8vec4(0, 255, 0, 255));
 }
 
 TEST_CASE("ImGui layers stop at identifiers of textures from frames before", "[imgui][imguilayer][renderer]")

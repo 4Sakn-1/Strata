@@ -1,5 +1,7 @@
 """Checks what scripts do with their scene: its entities, its prefabs, its light, its
-gravity, its sounds and its time."""
+gravity, its sounds, its time and the files of its assets."""
+
+import json
 
 import strata
 from strata import Camera, CircleRenderer, Entity, Scene, Transform, Vec2, Vec3
@@ -26,6 +28,8 @@ class SceneCheck(Check):
 
         # A scene that cannot be loaded changes nothing; the log says why.
         assert strata.load_scene("Scenes/Missing.stscene") is False
+
+        self.check_asset_files()
 
         # Two sparks, which play their script until they go out.
         self.sparks = [scene.instantiate(self.prefab), scene.instantiate(self.prefab, self.entity)]
@@ -97,3 +101,15 @@ class SceneCheck(Check):
         scene.play_one_shot(self.clip, 0.5, 2)
         assert raises(ValueError, scene.play_one_shot, self.clip, -1)
         assert raises(ValueError, scene.play_one_shot, self.clip, 1, 0)
+
+    def check_asset_files(self):
+        # The files of the assets, from the directory of the project or from the pack of the
+        # exported game: the scene that comes last, as its file holds it, and a picture.
+        finale = json.loads(strata.read_asset_text("Scenes/Finale.stscene"))
+        assert finale["Version"] == 1 and isinstance(finale["Entities"], list)
+        assert strata.read_asset_bytes("textures\\CHECKER.png").startswith(b"\x89PNG\r\n\x1a\n")
+        assert strata.asset_exists("Scenes/Finale.stscene") and not strata.asset_exists("Scenes")
+        assert not strata.asset_exists("Scenes/Missing.stscene")
+        assert raises(FileNotFoundError, strata.read_asset_text, "Scenes/Missing.stscene")
+        assert raises(ValueError, strata.read_asset_bytes, "../Features.stproj")
+        assert raises(TypeError, strata.asset_exists, 1)

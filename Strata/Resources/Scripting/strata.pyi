@@ -16,7 +16,7 @@ new ones, as in ``transform.position = transform.position + Vec3(1, 0, 0)``.
 """
 
 import enum
-from collections.abc import Iterator, Sequence
+from collections.abc import Buffer, Iterator, Sequence
 from typing import Any, ClassVar, final, overload
 
 _Vec2Like = Vec2 | tuple[float, float] | list[float]
@@ -50,6 +50,15 @@ def game_data() -> dict[Any, Any]:
 
 def data_directory() -> str | None:
     """The directory where the game keeps the files of its players, such as saved games and settings: the one named after the game in the data directory of the user, where its log also goes. It is the same directory when the game plays in the editor. It may not exist yet, so create it before writing into it, with os.makedirs(strata.data_directory(), exist_ok=True). None when the user has no data directory, or the game no project to be named after."""
+
+def read_asset_text(path: str) -> str:
+    """The text of an asset file, named by its asset path, such as the JSON of the data of a game. The file is read as it is when the function is called: while the game is made, a file that the editor or another program saved after the game started is read with what it holds now, and an exported game reads its asset pack. A byte order mark at the start is left out, and line breaks stay as the file has them. Raises ValueError for a path that is not an asset path and for a file that is not UTF-8 text, FileNotFoundError when there is no such file, and OSError when it cannot be read, which the log says why."""
+
+def read_asset_bytes(path: str) -> bytes:
+    """The bytes of an asset file, named by its asset path, read as read_asset_text reads text. Raises ValueError for a path that is not an asset path, FileNotFoundError when there is no such file, and OSError when it cannot be read, which the log says why."""
+
+def asset_exists(path: str) -> bool:
+    """Whether there is an asset file at an asset path, as read_asset_text and read_asset_bytes find files: one that was saved after the game started included. A directory is no asset file. Raises ValueError for a path that is not an asset path."""
 
 def is_fullscreen() -> bool:
     """Whether the game fills the screen, or would where it could: as the project setting Fullscreen says when the game starts, until set_fullscreen or the player changes it."""
@@ -422,6 +431,147 @@ class RaycastHit:
         """How far the ray went to the point."""
 
 
+@final
+class PixelTexture:
+    """A texture whose pixels scripts change while the game runs, such as a world drawn one texel a cell. A SpriteRenderer whose texture is set to it shows it; nothing of it is saved with the scene. The changes of a frame reach the GPU together, when the texture is drawn next."""
+    def __init__(self, width: int, height: int) -> None:
+        """Makes a texture of width by height texels, each from 1 to max_size(), that is transparent black everywhere. It is drawn with sharp texels, which are not smoothed into one another. Raises RuntimeError when the GPU cannot make it, and the log says why."""
+    @staticmethod
+    def max_size() -> int:
+        """The most texels a texture can have across and down: what the GPU supports, up to 16384."""
+    @property
+    def width(self) -> int:
+        """The width in texels."""
+    @property
+    def height(self) -> int:
+        """The height in texels."""
+    def set_pixels(self, x: int, y: int, width: int, height: int, pixels: Buffer) -> None:
+        """Replaces the texels of the rectangle at x, y of width by height texels, which has to lie within the texture; 0, 0 is the top left texel. pixels is bytes, a bytearray, a memoryview, an array or another object with the buffer protocol that holds four bytes for every texel, red, green, blue and alpha from 0 to 255, row by row from the top. Alpha is straight: the color is not multiplied by it. Raises ValueError when the rectangle is not within the texture, when pixels does not hold four bytes for every texel or its bytes are not in one piece, and the error of pixels itself when it does not lend its bytes."""
+    def fill(self, color: _Vec4Like) -> None:
+        """Gives every texel a color: red, green, blue and alpha from 0 to 1."""
+
+
+class MaterialKind(enum.Enum):
+    """How the cells of a material behave in a MaterialWorld."""
+    SOLID = 1
+    POWDER = 2
+    LIQUID = 3
+    GAS = 4
+
+
+@final
+class Material:
+    """What a material of a MaterialWorld is: how its cells move, how heavy they are, what they look like and how they break. Games make theirs from their data, and a world keeps a copy of those it is made with."""
+    def __init__(self, name: str, kind: MaterialKind, *, density: float = 1, color: _Vec4Like = (1, 1, 1, 1), color_variation: float = 0,
+        dispersion: int = 0, hardness: int = 0, breaks_into: int = 0) -> None:
+        """Describes a material. Raises ValueError for a value that is not finite, or outside of what its property says."""
+    @property
+    def name(self) -> str:
+        """What the game calls the material. The simulation does not use it."""
+    @property
+    def kind(self) -> MaterialKind:
+        """How its cells behave."""
+    @property
+    def density(self) -> float:
+        """How heavy a cell is. Powders and liquids sink through powders, liquids and gases that are lighter, and gases rise through those that are heavier, by trading places with them. Only the order of the densities matters; equal ones do not mix."""
+    @property
+    def color(self) -> Vec4:
+        """The color of the material: red, green, blue and alpha from 0 to 1, with straight alpha."""
+    @property
+    def color_variation(self) -> float:
+        """How much the brightness of single cells differs from color, from 0 (not at all) to 1 (from black to twice as bright). Every cell keeps the shade it was made with."""
+    @property
+    def dispersion(self) -> int:
+        """How far a liquid flows sideways in a step, and a gas under a ceiling, in cells: from 0 to 16. Other kinds do not use it."""
+    @property
+    def hardness(self) -> int:
+        """For solids: how much damage a cell takes before it breaks (see MaterialWorld.damage), from 0 to 255. 0 makes the material unbreakable. Other kinds do not use it."""
+    @property
+    def breaks_into(self) -> int:
+        """The number of the material that a broken solid turns into, from 0 to 255, such as the powder of dirt for a block of dirt. 0 makes it vanish."""
+
+
+@final
+class MaterialRaycastHit:
+    """Where a ray met a blocking cell of a MaterialWorld (see MaterialWorld.raycast)."""
+    @property
+    def x(self) -> int:
+        """The column of the cell that was hit."""
+    @property
+    def y(self) -> int:
+        """The row of the cell that was hit."""
+    @property
+    def point(self) -> Vec2:
+        """Where the ray entered the cell, in cells."""
+    @property
+    def normal(self) -> Vec2:
+        """The direction straight out of the side of the cell that the ray entered through: (0, -1) for its top, as rows count down. Zero when the ray began in the cell."""
+    @property
+    def distance(self) -> float:
+        """How far the ray went before it entered the cell, in cells."""
+
+
+@final
+class MaterialWorld:
+    """A world of material cells seen from the side, in which sand falls and piles up, water flows and levels out, gas rises, and rock stays where it is until it is broken: a falling-sand simulation. Cells are named by their column x, from 0 at the left, and their row y, from 0 at the top down, as the texels of a PixelTexture are. The edges of the world are walls. Material 0 is empty, air, and the materials that the world is made with are numbered from 1 on. Cells outside of the world are empty to those who read them, and writing them changes nothing. Columns and rows are from -2147483648 to 2147483647, and widths and heights of rectangles from 0 to 2147483647 where a method names no other range: other numbers raise ValueError, and those beyond -2**63 to 2**63 - 1 TypeError. Empty parts of the world take no memory, and parts in which nothing moves take no time."""
+    def __init__(self, width: int, height: int, materials: Sequence[Material], seed: int = 0, threads: int = 0) -> None:
+        """Makes a world of empty cells that is width cells wide and height cells high, each from 1 to 32768, with up to 255 materials: the first of materials is material 1. Raises ValueError when a material breaks into a material that the world does not have. Worlds with the same seed that are given the same changes look the same after the same steps, on any number of threads. Any whole number is a seed, of which the lowest 64 bits count: -1 is the seed 2**64 - 1. threads says how many threads simulate the steps, from 1 to 64, or 0 for as many as suit the processor."""
+    @property
+    def width(self) -> int:
+        """How many cells wide the world is."""
+    @property
+    def height(self) -> int:
+        """How many cells high the world is."""
+    @property
+    def seed(self) -> int:
+        """The lowest 64 bits of the seed that the world was made with: the seed modulo 2**64, from 0 to 2**64 - 1."""
+    @property
+    def material_count(self) -> int:
+        """How many materials the world has, the empty one included: one more than the number of its last material."""
+    @property
+    def threads(self) -> int:
+        """How many threads simulate the steps, from 1 to 64. The outcome of a step is the same with any number of them."""
+    @threads.setter
+    def threads(self, value: int) -> None: ...
+    @property
+    def step_count(self) -> int:
+        """How many steps have been simulated."""
+    @property
+    def simulated_cells(self) -> int:
+        """How many cells the last step looked at: those around the cells that changed. 0 in a world in which nothing moves."""
+    @property
+    def step_milliseconds(self) -> float:
+        """How long the last step took, in milliseconds."""
+    def get_material(self, x: int, y: int) -> int:
+        """The number of the material of the cell at x, y; 0 outside of the world."""
+    def set_material(self, x: int, y: int, material: int) -> None:
+        """Makes the cell at x, y a new cell of a material, 0 to empty it."""
+    def fill_rect(self, x: int, y: int, width: int, height: int, material: int) -> None:
+        """Makes every cell of the rectangle at x, y of width by height cells a new cell of a material."""
+    def fill_circle(self, x: int, y: int, radius: int, material: int) -> None:
+        """Makes every cell whose distance from the cell at x, y is at most radius cells, from 0 to 32768, a new cell of a material: a single cell for a radius of 0."""
+    def get_materials(self, x: int, y: int, width: int, height: int) -> bytes:
+        """The numbers of the materials of the cells of the rectangle at x, y of width by height cells, each up to 32768: one byte a cell, row by row from the top."""
+    def set_materials(self, x: int, y: int, width: int, height: int, materials: Buffer) -> None:
+        """Makes every cell of the rectangle at x, y of width by height cells, each up to 32768, a new cell of the material that materials names for it: bytes, a bytearray, a memoryview, an array or another object with the buffer protocol that holds one byte for every cell, row by row from the top, as get_materials gives them. Nothing is written when a byte names no material of the world. Raises ValueError when a byte names no material of the world, when materials does not hold one byte for every cell or its bytes are not in one piece, and the error of materials itself when it does not lend its bytes."""
+    def damage(self, x: int, y: int, radius: int, amount: int) -> int:
+        """Wears down the breakable solids whose distance from the cell at x, y is at most radius cells, from 0 to 32768, by amount each, from 0 to 255. A cell that has taken as much damage as the hardness of its material turns into what the material breaks into, in the same shade. Returns how many cells broke."""
+    def damage_rect(self, x: int, y: int, width: int, height: int, amount: int) -> int:
+        """Wears down the breakable solids of the rectangle at x, y of width by height cells by amount each, as damage does those of a circle. Returns how many cells broke."""
+    def step(self) -> None:
+        """Moves every cell that can move by one step."""
+    def is_blocking(self, x: int, y: int) -> bool:
+        """Whether the cell at x, y blocks characters and rays: a solid or a powder, moving or not. Liquids, gases and empty cells do not, and neither do cells outside of the world."""
+    def any_blocking(self, x: int, y: int, width: int, height: int) -> bool:
+        """Whether any cell of the rectangle at x, y of width by height cells is blocking, as for is_blocking."""
+    def raycast(self, start: _Vec2Like, end: _Vec2Like) -> MaterialRaycastHit | None:
+        """The first blocking cell on the way from start to end, both in cells, where the cell x, y covers the points from (x, y) up to but not including (x + 1, y + 1), so a ray that starts on the right or bottom edge of the world and points away from it hits nothing, or None. Raises ValueError for a point that is not finite."""
+    def collision_rects(self, x: int, y: int, width: int, height: int) -> list[tuple[int, int, int, int]]:
+        """Rectangles, each as (x, y, width, height), that together cover exactly the blocking cells of the rectangle at x, y of width by height cells, without overlapping: few of them, for colliders. Those of a part of the world are made again only when its blocking cells changed."""
+    def draw(self, texture: PixelTexture, x: int = 0, y: int = 0) -> None:
+        """Draws the cells of the world from x, y on, each from -32768 to 32768, into a PixelTexture, one texel a cell: all that the texture shows the first time and for another texture, x or y than the last time, and otherwise only the parts of the world that changed since, which are then all that the texture uploads. Texels beyond the edges of the world are transparent. What else was drawn into the texture stays where the world does not change."""
+
+
 class RigidbodyType(enum.Enum):
     """How the physics moves a body."""
     STATIC = 0
@@ -496,15 +646,15 @@ class SpriteRenderer:
     @color.setter
     def color(self, value: _Vec4Like) -> None: ...
     @property
-    def texture(self) -> str:
-        """The asset path of the texture, or "" for a plain rectangle."""
+    def texture(self) -> str | PixelTexture:
+        """The asset path of the texture, the PixelTexture to draw, or "" for a plain rectangle."""
     @texture.setter
-    def texture(self, value: str | None) -> None: ...
+    def texture(self, value: str | PixelTexture | None) -> None: ...
     @property
-    def normal_map(self) -> str:
-        """The asset path of the normal map that lights use, or "" for none."""
+    def normal_map(self) -> str | PixelTexture:
+        """The asset path of the normal map that lights use, a PixelTexture that holds one, or "" for none."""
     @normal_map.setter
-    def normal_map(self, value: str | None) -> None: ...
+    def normal_map(self, value: str | PixelTexture | None) -> None: ...
     @property
     def uv_min(self) -> Vec2:
         """The top left of the part of the texture to draw, from 0 to 1."""

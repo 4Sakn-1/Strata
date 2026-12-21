@@ -2,7 +2,7 @@
 
 import math
 
-from strata import Camera, CircleRenderer, Entity, Light2D, LightType, SpriteRenderer, Text, TextAlignment, TextVerticalAlignment, Vec2, Vec3, Vec4
+from strata import Camera, CircleRenderer, Entity, Light2D, LightType, PixelTexture, SpriteRenderer, Text, TextAlignment, TextVerticalAlignment, Vec2, Vec3, Vec4
 
 from Scripts.Checks import Check, close, raises
 
@@ -20,6 +20,7 @@ class RenderingCheck(Check):
 
     def on_create(self):
         self.check_sprite()
+        self.check_pixel_texture()
         self.check_circle()
         self.check_text()
         self.check_camera()
@@ -75,6 +76,27 @@ class RenderingCheck(Check):
         assert raises(ValueError, setattr, sprite, "texture", "../Outside.png")
         assert raises(ValueError, setattr, sprite, "sorting_layer", 1 << 31)
         assert raises(ValueError, setattr, sprite, "color", (math.nan, 0, 0, 1))
+        entity.destroy()
+
+    def check_pixel_texture(self):
+        # A texture that the script draws itself, four by two texels, on a sprite of its own.
+        texture = PixelTexture(4, 2)
+        assert (texture.width, texture.height) == (4, 2) and 4096 <= PixelTexture.max_size() <= 16384
+        texture.fill((0, 0, 0, 1))
+        texture.set_pixels(1, 0, 2, 2, bytes([255, 128, 0, 255] * 4))
+
+        entity = self.scene.create_entity("Pixels")
+        sprite = entity.add_component(SpriteRenderer)
+        sprite.texture = texture
+        sprite.pixels_per_unit = 4
+        assert sprite.texture is texture and sprite.size == Vec2(1, 0.5)
+        assert raises(ValueError, texture.set_pixels, 3, 0, 2, 1, bytes(8))
+        assert raises(ValueError, texture.set_pixels, 0, 0, 1, 1, bytes(3))
+        assert raises(TypeError, texture.set_pixels, 0, 0, 1, 1, [0, 0, 0, 0])
+        assert raises(ValueError, texture.fill, (0, 0, 0, 2))
+        assert raises(ValueError, PixelTexture, 0, 1)
+        sprite.texture = ""
+        assert sprite.texture == ""
         entity.destroy()
 
     def check_circle(self):

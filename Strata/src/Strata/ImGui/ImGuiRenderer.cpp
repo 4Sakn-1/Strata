@@ -176,6 +176,7 @@ namespace Strata {
 	ImTextureID ImGuiRenderer::GetTextureID(const Ref<Texture2D>& texture)
 	{
 		ST_CORE_VERIFY(texture, "ImGuiRenderer::GetTextureID needs a texture");
+		texture->UploadChanges();
 		return AddFrameTexture({ texture->GetHandle(), texture->GetSampler() });
 	}
 

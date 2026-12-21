@@ -38,6 +38,7 @@
 
 #include "Strata/Renderer/Image.h"
 #include "Strata/Renderer/Texture.h"
+#include "Strata/Renderer/PixelTexture.h"
 #include "Strata/Renderer/Framebuffer.h"
 #include "Strata/Renderer/Font.h"
 #include "Strata/Renderer/Camera.h"
@@ -69,6 +70,12 @@
 // ---Physics-------------------------
 #include "Strata/Physics/PhysicsSettings.h"
 #include "Strata/Physics/PhysicsWorld2D.h"
+// -----------------------------------
+
+// ---Simulation----------------------
+#include "Strata/Simulation/MaterialTable.h"
+#include "Strata/Simulation/MaterialWorld.h"
+#include "Strata/Simulation/MaterialWorldPainter.h"
 // -----------------------------------
 
 // ---Audio---------------------------

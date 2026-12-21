@@ -45,6 +45,7 @@ namespace Strata {
 		void WaitForIdle() override;
 
 		const std::string& GetAdapterName() const override { return m_AdapterName; }
+		uint32_t GetMaxTextureSize() const override { return m_MaxTextureSize; }
 		bool IsValidationEnabled() const override { return m_ValidationLayerEnabled; }
 		uint64_t GetValidationErrorCount() const override { return m_ErrorCount; }
 
@@ -107,11 +108,12 @@ namespace Strata {
 		std::vector<VkSemaphore> m_PresentSemaphores;
 		uint32_t m_AcquireSemaphoreIndex = 0;
 
-		// Frame pacing: at most c_MaxFramesInFlight frames are queued on the GPU.
+		// Frame pacing: at most MaxFramesInFlight frames are queued on the GPU.
 		std::deque<nvrhi::EventQueryHandle> m_FramesInFlight;
 		std::vector<nvrhi::EventQueryHandle> m_QueryPool;
 
 		std::string m_AdapterName;
+		uint32_t m_MaxTextureSize = 0;
 		std::atomic<uint64_t> m_ErrorCount = 0;
 	};
 

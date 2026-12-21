@@ -51,12 +51,16 @@ namespace Strata {
 	/// An 8-bit RGBA texture on the GPU.
 	///
 	/// Textures are expected to hold premultiplied alpha; Texture2D::Create(Image) takes care
-	/// of that for images decoded from files.
+	/// of that for images decoded from files. A PixelTexture is a texture whose pixels code
+	/// changes while the game runs.
 	class Texture2D
 	{
 	public:
 		/// Creates a texture from tightly packed RGBA pixels (Width * Height * 4 bytes).
-		/// Passing no pixels leaves the contents undefined until SetData is called.
+		/// Passing no pixels leaves the contents undefined until SetData is called. Returns
+		/// null and logs an error without a renderer, for a size of 0 or beyond GetMaxSize,
+		/// for pixels that are not Width * Height * 4 bytes, and when the GPU cannot create
+		/// the texture.
 		static Ref<Texture2D> Create(const TextureSpecification& specification, std::span<const uint8_t> pixels = {});
 		/// Creates a texture from an image. With @p premultiplyAlpha the color channels are
 		/// multiplied by alpha first, which is what the renderer expects of every texture it
@@ -64,8 +68,12 @@ namespace Strata {
 		/// already or are not colors at all. The size in @p specification is ignored.
 		static Ref<Texture2D> Create(const Image& image, TextureSpecification specification = TextureSpecification(), bool premultiplyAlpha = true);
 
+		/// Largest width and height of a texture: what the GPU supports, up to 16384, and
+		/// 16384 without a renderer.
+		static uint32_t GetMaxSize();
+
 		Texture2D(const TextureSpecification& specification);
-		~Texture2D();
+		virtual ~Texture2D();
 
 		Texture2D(const Texture2D&) = delete;
 		Texture2D& operator=(const Texture2D&) = delete;
@@ -77,19 +85,33 @@ namespace Strata {
 		/// Height in texels.
 		uint32_t GetHeight() const { return m_Specification.Height; }
 
-		/// Replaces the whole contents. @p pixels must be Width * Height * 4 bytes.
-		void SetData(std::span<const uint8_t> pixels);
+		/// Replaces the whole contents with premultiplied pixels. @p pixels must be
+		/// Width * Height * 4 bytes.
+		virtual void SetData(std::span<const uint8_t> pixels);
+
+		/// Records the upload of the changes that the GPU does not have yet into the command
+		/// list of the frame. Renderer2D and the user interface call it for every texture they
+		/// draw with, before they draw; code that samples a texture in other ways calls it
+		/// first. Textures that are no PixelTexture have no such changes: SetData records its
+		/// upload at once. Changes that the GPU cannot take are kept for a later call (see
+		/// PixelTexture::UploadChanges).
+		virtual void UploadChanges() {}
 
 		/// Changes how the texture is sampled.
 		void SetSampling(TextureFilter filter, TextureWrap wrap);
 
-		/// The nvrhi texture, for binding sets and copies.
+		/// The nvrhi texture, for binding sets and copies. Null for a PixelTexture of an
+		/// application without a renderer.
 		nvrhi::ITexture* GetHandle() const { return m_Handle; }
 		/// The sampler of the filter and wrap of the specification, shared by every texture that is
-		/// sampled alike.
+		/// sampled alike. Null where the handle is.
 		nvrhi::ISampler* GetSampler() const { return m_Sampler; }
 
-		bool operator==(const Texture2D& other) const { return m_Handle == other.m_Handle; }
+		bool operator==(const Texture2D& other) const { return this == &other; }
+	protected:
+		/// Creates the GPU texture when @p onDevice is true. Without, the texture is only
+		/// described, for a PixelTexture that keeps its pixels in memory without a renderer.
+		Texture2D(const TextureSpecification& specification, bool onDevice);
 	private:
 		TextureSpecification m_Specification;
 		nvrhi::TextureHandle m_Handle;

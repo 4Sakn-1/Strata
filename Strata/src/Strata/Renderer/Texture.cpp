@@ -1,13 +1,15 @@
 #include "stpch.h"
 #include "Strata/Renderer/Texture.h"
 
+#include "Strata/Renderer/GraphicsContext.h"
 #include "Strata/Renderer/Renderer.h"
 
 namespace Strata {
 
 	namespace {
 
-		// Largest texture dimension every Vulkan 1.3 implementation in practice supports.
+		// Largest texture dimension of the engine, which every Vulkan 1.3 implementation in
+		// practice supports. GetMaxSize goes below it for a GPU that reports less.
 		constexpr uint32_t c_MaxTextureSize = 16384;
 
 	}
@@ -20,7 +22,8 @@ namespace Strata {
 			return nullptr;
 		}
 
-		if (specification.Width == 0 || specification.Height == 0 || specification.Width > c_MaxTextureSize || specification.Height > c_MaxTextureSize)
+		const uint32_t maxSize = GetMaxSize();
+		if (specification.Width == 0 || specification.Height == 0 || specification.Width > maxSize || specification.Height > maxSize)
 		{
 			ST_CORE_ERROR("Cannot create texture '{0}': unsupported size {1}x{2}", specification.DebugName, specification.Width, specification.Height);
 			return nullptr;
@@ -62,10 +65,27 @@ namespace Strata {
 		return Create(specification, premultiplied.AsSpan());
 	}
 
+	uint32_t Texture2D::GetMaxSize()
+	{
+		if (!Renderer::IsInitialized())
+			return c_MaxTextureSize;
+
+		const uint32_t deviceLimit = Renderer::GetContext().GetMaxTextureSize();
+		return deviceLimit > 0 ? std::min(deviceLimit, c_MaxTextureSize) : c_MaxTextureSize;
+	}
+
 	Texture2D::Texture2D(const TextureSpecification& specification)
+		: Texture2D(specification, true)
+	{
+	}
+
+	Texture2D::Texture2D(const TextureSpecification& specification, bool onDevice)
 		: m_Specification(specification)
 	{
 		ST_PROFILE_FUNCTION();
+
+		if (!onDevice)
+			return;
 
 		nvrhi::TextureDesc textureDesc;
 		textureDesc.width = m_Specification.Width;
@@ -106,7 +126,7 @@ namespace Strata {
 	{
 		m_Specification.Filter = filter;
 		m_Specification.Wrap = wrap;
-		m_Sampler = Renderer::GetSampler(filter, wrap);
+		m_Sampler = m_Handle ? Renderer::GetSampler(filter, wrap) : nullptr;
 	}
 
 }

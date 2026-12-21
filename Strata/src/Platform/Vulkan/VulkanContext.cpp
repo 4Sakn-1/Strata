@@ -22,7 +22,6 @@ namespace Strata {
 
 	namespace {
 
-		constexpr size_t c_MaxFramesInFlight = 2;
 		constexpr const char* c_ValidationLayerName = "VK_LAYER_KHRONOS_validation";
 
 		// Says that the machine has no Vulkan to offer at all: no loader, no driver or no device.
@@ -130,6 +129,7 @@ namespace Strata {
 			uint32_t QueueFamily = 0;
 			int Score = 0;
 			std::string Name;
+			uint32_t MaxTextureSize = 0;
 		};
 
 	}
@@ -450,6 +450,7 @@ namespace Strata {
 			candidate.Device = device;
 			candidate.QueueFamily = queueFamily;
 			candidate.Name = properties.deviceName;
+			candidate.MaxTextureSize = properties.limits.maxImageDimension2D;
 
 			switch (properties.deviceType)
 			{
@@ -478,6 +479,7 @@ namespace Strata {
 		m_PhysicalDevice = best.Device;
 		m_GraphicsQueueFamily = best.QueueFamily;
 		m_AdapterName = best.Name;
+		m_MaxTextureSize = best.MaxTextureSize;
 		return true;
 	}
 
@@ -740,7 +742,7 @@ namespace Strata {
 		}
 
 		// One more acquire semaphore than frames in flight guarantees a free one every frame.
-		const size_t acquireSemaphoreCount = std::max<size_t>(c_MaxFramesInFlight + 1, actualImageCount);
+		const size_t acquireSemaphoreCount = std::max<size_t>(MaxFramesInFlight + 1, actualImageCount);
 		VkSemaphoreCreateInfo semaphoreInfo{};
 		semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
@@ -875,7 +877,7 @@ namespace Strata {
 		else if (result != VK_SUCCESS)
 			ST_CORE_ERROR("Could not present the frame: {0}", ResultToString(result));
 
-		// Frame pacing: never let the CPU run more than c_MaxFramesInFlight frames ahead of the GPU.
+		// Frame pacing: never let the CPU run more than MaxFramesInFlight frames ahead of the GPU.
 		nvrhi::EventQueryHandle query;
 		if (!m_QueryPool.empty())
 		{
@@ -891,7 +893,7 @@ namespace Strata {
 		m_Device->setEventQuery(query, nvrhi::CommandQueue::Graphics);
 		m_FramesInFlight.push_back(query);
 
-		while (m_FramesInFlight.size() > c_MaxFramesInFlight)
+		while (m_FramesInFlight.size() > MaxFramesInFlight)
 		{
 			nvrhi::EventQueryHandle oldest = m_FramesInFlight.front();
 			m_FramesInFlight.pop_front();

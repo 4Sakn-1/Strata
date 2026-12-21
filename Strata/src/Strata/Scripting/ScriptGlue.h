@@ -14,6 +14,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -144,6 +145,27 @@ namespace Strata {
 	/// one that is not finite or further than PhysicsWorld2D::QueryLimit from the origin.
 	void RequireWithinReach(const glm::vec2& point, const char* name);
 
+	/// The bytes that an object with the buffer protocol lends, such as bytes, a bytearray, a
+	/// memoryview or an array, for as long as this lives.
+	class BorrowedBuffer
+	{
+	public:
+		/// Borrows the bytes of @p object as they lie in memory. Throws a TypeError, which
+		/// @p name names, for an object without the buffer protocol, and a ValueError for one
+		/// whose bytes do not lie in memory in one piece. When the object refuses to lend its
+		/// bytes for another reason, such as a memoryview that was released, the error that it
+		/// raised is thrown as a py::error_already_set.
+		BorrowedBuffer(const py::handle& object, const char* name);
+		~BorrowedBuffer();
+
+		BorrowedBuffer(const BorrowedBuffer&) = delete;
+		BorrowedBuffer& operator=(const BorrowedBuffer&) = delete;
+
+		std::span<const uint8_t> GetBytes() const { return { static_cast<const uint8_t*>(m_View.buf), (size_t)m_View.len }; }
+	private:
+		Py_buffer m_View{};
+	};
+
 	/// The components of entities, as the classes of the module (strata.Transform,
 	/// strata.SpriteRenderer and the others) stand for them. Each throws a TypeError for a
 	/// class that is not one of them, and the others as the methods of strata.Entity say.
@@ -172,6 +194,11 @@ namespace Strata {
 	void BindMath(py::module_& module);
 	/// strata.Entity, strata.Scene, strata.Contact and strata.RaycastHit.
 	void BindScene(py::module_& module);
+	/// strata.PixelTexture.
+	void BindTextures(py::module_& module);
+	/// strata.MaterialWorld, with strata.Material, strata.MaterialKind and
+	/// strata.MaterialRaycastHit.
+	void BindSimulation(py::module_& module);
 	/// The classes of the components and the enumerations they use, such as
 	/// strata.RigidbodyType.
 	void BindComponents(py::module_& module);

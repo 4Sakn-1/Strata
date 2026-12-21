@@ -36,6 +36,18 @@ namespace Strata {
 		/// Read.
 		std::optional<std::string> ReadText(std::string_view path) const;
 
+		/// Whether a file exists now. Unlike Exists, a directory looks at the disk instead of
+		/// at what it listed when it was opened or last refreshed, so a file that another
+		/// program wrote since is found and one it removed is not. The file found is the one
+		/// that a refresh would list, also of files whose paths differ only by case (see
+		/// OpenDirectory). Logs nothing.
+		virtual bool ExistsNow(std::string_view path) const { return Exists(path); }
+
+		/// Reads a whole file as it is now, looked up like ExistsNow. Returns no value without
+		/// logging anything when the file does not exist; returns no value and logs an error
+		/// when it exists but cannot be read. An empty file yields an empty buffer.
+		virtual std::optional<Buffer> ReadNow(std::string_view path) const;
+
 		/// The canonical paths of all files in @p directory and the directories below it,
 		/// sorted without regard to case. An empty @p directory lists every file. Nothing is
 		/// listed for a directory that does not exist.
@@ -50,8 +62,11 @@ namespace Strata {
 
 		/// Reads the files below @p directory. Hidden files and directories (names starting
 		/// with a dot) and Python's __pycache__ directories are not assets, and neither are
-		/// files whose names are not valid asset paths. Returns null and logs an error when
-		/// the directory does not exist.
+		/// files whose names are not valid asset paths. Of files whose paths differ only by
+		/// case, which a case-sensitive file system can hold, the source keeps the one whose
+		/// path comes first byte by byte ("Data/a.json" before "data/a.json") and logs an
+		/// error for each of the others, whenever it lists them. Returns null and logs an
+		/// error when the directory does not exist.
 		static Ref<AssetSource> OpenDirectory(const std::filesystem::path& directory);
 
 		/// Reads the files stored in an asset pack written by AssetPackWriter. Returns null

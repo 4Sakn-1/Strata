@@ -202,6 +202,25 @@ TEST_CASE("An asset pack gives back the files written to it", "[asset][assetpack
 		CHECK(pack->List().size() == 5);
 	}
 
+	SECTION("files are as they are now, which they always are")
+	{
+		CHECK(pack->ExistsNow("data\\large.BIN"));
+		CHECK(pack->ExistsNow("Nothing.bin"));
+		CHECK_FALSE(pack->ExistsNow("Data"));
+		CHECK_FALSE(pack->ExistsNow("Scenes/Missing.stscene"));
+		CHECK_FALSE(pack->ExistsNow("../Game.stpak"));
+
+		const std::optional<Buffer> largeData = pack->ReadNow("Data/Large.bin");
+		REQUIRE(largeData.has_value());
+		REQUIRE(largeData->Size() == large.size());
+		CHECK(std::memcmp(largeData->Data(), large.data(), large.size()) == 0);
+		CHECK(pack->ReadNow("Nothing.bin").value().Empty());
+
+		// A file that is not there is no error.
+		CHECK_FALSE(pack->ReadNow("Scenes/Missing.stscene").has_value());
+		CHECK_FALSE(pack->ReadNow("").has_value());
+	}
+
 	CHECK(errors.GetErrorCount() == 0);
 
 	SECTION("reading a missing file is an error")
@@ -492,10 +511,15 @@ TEST_CASE("Damaged asset packs are refused", "[asset][assetpack]")
 		CHECK_FALSE(pack->Read("Scenes/Main.stscene").has_value());
 		CHECK(errors.GetErrorCount() == 1);
 
+		// Such a file exists, but it cannot be read.
+		CHECK(pack->ExistsNow("Scenes/Main.stscene"));
+		CHECK_FALSE(pack->ReadNow("Scenes/Main.stscene").has_value());
+		CHECK(errors.GetErrorCount() == 2);
+
 		// The other files are intact.
 		CHECK(pack->ReadText("Textures/Player.png") == "player pixels");
 		CHECK(pack->ReadText("Readme.txt") == "readme");
-		CHECK(errors.GetErrorCount() == 1);
+		CHECK(errors.GetErrorCount() == 2);
 	}
 
 	SECTION("a pack that shrinks while it is open")

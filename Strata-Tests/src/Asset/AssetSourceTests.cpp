@@ -210,6 +210,7 @@ TEST_CASE("A directory asset source leaves out names that do not work on every p
 		REQUIRE(CreateRawFile(directory / "Sub?" / "Other.txt"));
 		REQUIRE(CreateRawFile(directory / "aux.txt"));
 		REQUIRE(CreateRawFile(directory / "Trailing."));
+		REQUIRE(CreateRawFile(directory / "Back\\slash.txt"));
 	}
 
 	const ScopedErrorCounter errors;
@@ -221,11 +222,13 @@ TEST_CASE("A directory asset source leaves out names that do not work on every p
 	CHECK_FALSE(source->Exists("Bad*Name.txt"));
 	CHECK_FALSE(source->Exists("aux.txt"));
 	CHECK_FALSE(source->Exists("Sub?/Inside.txt"));
+	CHECK_FALSE(source->Exists("Back/slash.txt"));
+	CHECK_FALSE(source->ExistsNow("Back/slash.txt"));
 
 	// Such files are mentioned in the log, but they are not errors. A directory is
 	// mentioned once, however many files are in it.
 	CHECK(errors.GetErrorCount() == 0);
-	CHECK(warnings.GetWarningCount() == (created ? 4u : 0u));
+	CHECK(warnings.GetWarningCount() == (created ? 5u : 0u));
 }
 
 TEST_CASE("A directory asset source sees changes after a refresh", "[asset][assetsource]")
@@ -278,6 +281,83 @@ TEST_CASE("A directory asset source sees changes after a refresh", "[asset][asse
 	}
 }
 
+TEST_CASE("A directory asset source finds files as they are now, without a refresh", "[asset][assetsource]")
+{
+	const ScopedErrorCounter errors;
+	const std::filesystem::path directory = CreateAssetDirectory("AssetSource-Now");
+	const Ref<AssetSource> source = AssetSource::OpenDirectory(directory);
+	REQUIRE(source);
+
+	SECTION("files that were there from the start, with what they hold now")
+	{
+		CHECK(source->ExistsNow("Textures/Player.png"));
+		CHECK(source->ExistsNow("textures\\enemies\\BAT.png"));
+		CHECK(source->ReadNow("TEXTURES/PLAYER.PNG").value().AsStringView() == "player");
+
+		REQUIRE(FileSystem::WriteFileText(directory / "Readme.txt", "updated"));
+		CHECK(source->ReadNow("Readme.txt").value().AsStringView() == "updated");
+	}
+
+	SECTION("files added since, whatever the spelling")
+	{
+		REQUIRE(FileSystem::WriteFileText(directory / "Data" / "Items" / "Sword.json", "{}"));
+		REQUIRE(FileSystem::WriteFileText(directory / "Textures" / "Empty.png", ""));
+
+		CHECK(source->ExistsNow("Data/Items/Sword.json"));
+		CHECK(source->ExistsNow("data\\ITEMS\\./sword.JSON"));
+		CHECK(source->ReadNow("DATA/items/Sword.json").value().AsStringView() == "{}");
+		CHECK(source->ReadNow("Textures/Empty.png").value().Empty());
+
+		// What the source lists stays as it was until the refresh.
+		CHECK_FALSE(source->Exists("Data/Items/Sword.json"));
+		CHECK(source->List().size() == 5);
+	}
+
+	SECTION("no files removed since")
+	{
+		REQUIRE(FileSystem::Remove(directory / "Textures" / "Player.png"));
+		CHECK(source->Exists("Textures/Player.png"));
+		CHECK_FALSE(source->ExistsNow("Textures/Player.png"));
+		CHECK_FALSE(source->ReadNow("Textures/Player.png").has_value());
+	}
+
+	SECTION("nothing that is not a file and an asset")
+	{
+		REQUIRE(FileSystem::WriteFileText(directory / ".strata" / "Cache.bin", "x"));
+		REQUIRE(FileSystem::WriteFileText(directory / "Scripts" / "__pycache__" / "player.cpython-314.pyc", "x"));
+		REQUIRE(FileSystem::WriteFileText(directory / "Scripts" / ".hidden.py", "x"));
+		REQUIRE(FileSystem::CreateDirectories(directory / "Data"));
+
+		for (const char* path : { "Textures", "Textures/Enemies", "Data", "", ".", "Readme.txt/Inside", "../AssetSource-Now/Readme.txt",
+			".strata/Cache.bin", "Scripts/__pycache__/player.cpython-314.pyc", "Scripts/.hidden.py" })
+		{
+			CAPTURE(path);
+			CHECK_FALSE(source->ExistsNow(path));
+			CHECK_FALSE(source->ReadNow(path).has_value());
+		}
+	}
+
+	SECTION("nothing once the directory is gone")
+	{
+		REQUIRE(FileSystem::Remove(directory));
+		CHECK_FALSE(source->ExistsNow("Readme.txt"));
+		CHECK_FALSE(source->ReadNow("Readme.txt").has_value());
+	}
+
+	CHECK(errors.GetErrorCount() == 0);
+
+#ifdef ST_PLATFORM_WINDOWS
+	// Only Windows lets a program keep others from reading a file.
+	SECTION("a file that cannot be read is an error")
+	{
+		const HeldFile held(directory / "Readme.txt", HeldFile::Sharing::Nothing);
+		CHECK(source->ExistsNow("Readme.txt"));
+		CHECK_FALSE(source->ReadNow("Readme.txt").has_value());
+		CHECK(errors.GetErrorCount() == 1);
+	}
+#endif
+}
+
 TEST_CASE("A directory asset source handles names outside ASCII", "[asset][assetsource]")
 {
 	const ScopedErrorCounter errors;
@@ -309,6 +389,81 @@ TEST_CASE("Files that differ only by case are reported", "[asset][assetsource]")
 	CHECK(source->Exists("PLAYER.PNG"));
 	CHECK(source->ReadText("PLAYER.PNG").has_value());
 	CHECK(errors.GetErrorCount() == (caseSensitive ? 1u : 0u));
+
+	// The path that comes first byte by byte is kept, whichever the directory lists first.
+	// A file system that ignores case holds one file, which the second write replaced.
+	CHECK(source->ReadText("PLAYER.PNG") == (caseSensitive ? "upper" : "lower"));
+
+	// Files as they are now are the ones that the source lists.
+	CHECK(source->ExistsNow("PLAYER.PNG"));
+	CHECK(source->ReadNow("PLAYER.PNG").value().AsStringView() == source->ReadText("player.png").value());
+	CHECK(errors.GetErrorCount() == (caseSensitive ? 1u : 0u));
+}
+
+TEST_CASE("Directories that differ only by case are searched as a refresh lists them", "[asset][assetsource]")
+{
+	const std::filesystem::path directory = CreateCleanDirectory("AssetSource-CaseDirectories");
+	REQUIRE(FileSystem::WriteFileText(directory / "data" / "Lower.json", "lower"));
+	REQUIRE(FileSystem::WriteFileText(directory / "data" / "Both.json", "lower"));
+	REQUIRE(FileSystem::WriteFileText(directory / "Data" / "Upper.json", "upper"));
+	REQUIRE(FileSystem::WriteFileText(directory / "Data" / "Both.json", "upper"));
+
+	// Only a case-sensitive file system can hold both directories. One that ignores case,
+	// as Windows and macOS do, puts all files into "data", and the second write of
+	// Both.json replaces the first. What can be checked there is checked there as well.
+	const bool caseSensitive = FileSystem::ReadFileText(directory / "data" / "Both.json") == std::optional<std::string>("lower");
+
+	const ScopedErrorCounter errors;
+	const Ref<AssetSource> source = AssetSource::OpenDirectory(directory);
+	REQUIRE(source);
+
+	const std::vector<std::string> expected = caseSensitive
+		? std::vector<std::string>{ "Data/Both.json", "data/Lower.json", "Data/Upper.json" }
+		: std::vector<std::string>{ "data/Both.json", "data/Lower.json", "data/Upper.json" };
+	CHECK(source->List() == expected);
+	CHECK(source->ReadText("DATA/BOTH.JSON") == "upper");
+	CHECK(errors.GetErrorCount() == (caseSensitive ? 1u : 0u));
+
+	// Files as they are now are the ones that the source lists.
+	for (const char* path : { "data/both.json", "DATA/LOWER.JSON", "data/Upper.json" })
+	{
+		CAPTURE(path);
+		CHECK(source->ExistsNow(path));
+		CHECK(source->ReadNow(path).value().AsStringView() == source->ReadText(path).value());
+	}
+
+	SECTION("files written since are found in either directory")
+	{
+		REQUIRE(FileSystem::WriteFileText(directory / "data" / "New.json", "lower"));
+		REQUIRE(FileSystem::WriteFileText(directory / "Data" / "Newer.json", "upper"));
+
+		// A search that went into the first directory it came across alone would miss the
+		// file in the other one.
+		CHECK(source->ExistsNow("DATA/NEW.JSON"));
+		CHECK(source->ExistsNow("data/newer.json"));
+		CHECK(source->ReadNow("Data/New.json").value().AsStringView() == "lower");
+		CHECK(source->ReadNow("data/Newer.json").value().AsStringView() == "upper");
+		CHECK_FALSE(source->ExistsNow("Data/Newest.json"));
+		CHECK(errors.GetErrorCount() == (caseSensitive ? 1u : 0u));
+	}
+
+	SECTION("of files written since that differ only by case, the one that a refresh keeps is read")
+	{
+		REQUIRE(FileSystem::WriteFileText(directory / "Data" / "Lower.json", "upper"));
+
+		// What the source lists stays as it was until the refresh, but the file as it is now
+		// is already the one that the refresh lists.
+		CHECK(source->ReadText("data/lower.json") == (caseSensitive ? "lower" : "upper"));
+		CHECK(source->ReadNow("data/lower.json").value().AsStringView() == "upper");
+
+		source->Refresh();
+		CHECK(source->GetCanonicalPath("data/lower.json") == (caseSensitive ? "Data/Lower.json" : "data/Lower.json"));
+		CHECK(source->ReadText("data/lower.json") == "upper");
+		CHECK(source->ReadNow("data/lower.json").value().AsStringView() == "upper");
+
+		// The refresh reports both pairs.
+		CHECK(errors.GetErrorCount() == (caseSensitive ? 3u : 0u));
+	}
 }
 
 TEST_CASE("A directory asset source follows links to directories", "[asset][assetsource]")
@@ -330,6 +485,10 @@ TEST_CASE("A directory asset source follows links to directories", "[asset][asse
 		REQUIRE(source);
 		CHECK(source->List() == expected);
 		CHECK(source->ReadText("shared/jump.wav") == "jump");
+
+		REQUIRE(FileSystem::WriteFileText(shared / "Land.wav", "land"));
+		CHECK(source->ExistsNow("shared/LAND.wav"));
+		CHECK(source->ReadNow("Shared/Land.wav").value().AsStringView() == "land");
 	}
 
 	SECTION("a link to a directory it is inside of is not followed")
@@ -343,6 +502,12 @@ TEST_CASE("A directory asset source follows links to directories", "[asset][asse
 
 		source->Refresh();
 		CHECK(source->List() == expected);
+
+		// Nor when a file below one is asked for.
+		CHECK(source->ExistsNow("Textures/Player.png"));
+		CHECK_FALSE(source->ExistsNow("Textures/Root/Textures/Player.png"));
+		CHECK_FALSE(source->ExistsNow("Textures/Self/Player.png"));
+		CHECK_FALSE(source->ReadNow("Textures/Self/Player.png").has_value());
 	}
 
 	SECTION("two links to the same directory are both followed")

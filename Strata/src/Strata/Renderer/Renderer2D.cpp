@@ -159,8 +159,10 @@ namespace Strata {
 
 		uint32_t GetTextureIndex(const Ref<Texture2D>& albedo, const Ref<Texture2D>& normal)
 		{
-			const Ref<Texture2D>& resolvedAlbedo = albedo ? albedo : Renderer::GetWhiteTexture();
-			const Ref<Texture2D>& resolvedNormal = normal ? normal : Renderer::GetFlatNormalTexture();
+			// A texture without a GPU texture, such as a PixelTexture made without a renderer,
+			// is drawn as none.
+			const Ref<Texture2D>& resolvedAlbedo = albedo && albedo->GetHandle() ? albedo : Renderer::GetWhiteTexture();
+			const Ref<Texture2D>& resolvedNormal = normal && normal->GetHandle() ? normal : Renderer::GetFlatNormalTexture();
 
 			// Runs of quads with the same textures are the common case.
 			if (!s_Data->Textures.empty())
@@ -574,6 +576,14 @@ namespace Strata {
 				batches.push_back({ command.TextureIndex, i, 1 });
 			else
 				batches.back().QuadCount++;
+		}
+
+		// Copies into textures, such as the changes of a PixelTexture, come before the draws
+		// that sample them.
+		for (const TexturePair& textures : s_Data->Textures)
+		{
+			textures.Albedo->UploadChanges();
+			textures.Normal->UploadChanges();
 		}
 
 		EnsureBufferCapacity(quadCount);

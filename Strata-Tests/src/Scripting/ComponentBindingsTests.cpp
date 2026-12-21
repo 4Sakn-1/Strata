@@ -206,7 +206,7 @@ TEST_CASE("Scripts change how sprites, circles and texts are drawn", "[scripting
 		check_raises(ValueError, "sorting_layer has to be from -2147483648 to 2147483647, not 2147483648", setattr, sprite, "sorting_layer", 2 ** 31)
 		check_raises(ValueError, "order_in_layer has to be from -2147483648 to 2147483647, not -2147483649", setattr, sprite, "order_in_layer", -2 ** 31 - 1)
 		check_raises(TypeError, None, setattr, sprite, "sorting_layer", 1.5)
-		check_raises(TypeError, "texture is an asset path, not 5", setattr, sprite, "texture", 5)
+		check_raises(TypeError, "texture is an asset path or a PixelTexture, not 5", setattr, sprite, "texture", 5)
 		check_raises(ValueError, "'../Player.png' is not an asset path", setattr, sprite, "texture", "../Player.png")
 		check_raises(ValueError, "color has to be made of finite numbers, not Vec4(1, 1, nan, 1)", setattr, sprite, "color", (1, 1, float("nan"), 1))
 		check_raises(ValueError, "pixels_per_unit has to be a finite number, not inf", setattr, sprite, "pixels_per_unit", float("inf"))
